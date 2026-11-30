@@ -288,6 +288,11 @@
       </div>
     </div>
 
+    <div class="card-b">
+      <div class="h"><div><b id="ja-cant-t">Cantones</b><div class="sub" id="ja-cant-s"></div></div></div>
+      <div class="c"><div class="chart-box" style="height:270px"><canvas id="ja-g-cant" role="img" aria-label="Habilitados por cantón"></canvas></div></div>
+    </div>
+
     <div class="g2">
       <div class="card-b">
         <div class="h"><div><b>Habilitados según número de pagos acreditados</b><div class="sub">Cada barra es una parte de los habilitados; juntas suman el 100 %</div></div></div>
@@ -326,11 +331,6 @@
         <div class="h"><div><b>Habilitados por nacionalidad</b><div class="sub">Clic en un segmento para filtrar</div></div></div>
         <div class="c"><div class="chart-box" style="height:230px"><canvas id="ja-g-nac" role="img" aria-label="Habilitados por nacionalidad"></canvas></div></div>
       </div>
-    </div>
-
-    <div class="card-b">
-      <div class="h"><div><b id="ja-cant-t">Cantones</b><div class="sub" id="ja-cant-s"></div></div></div>
-      <div class="c"><div class="chart-box" style="height:270px"><canvas id="ja-g-cant" role="img" aria-label="Habilitados por cantón"></canvas></div></div>
     </div>
 
     <div class="card-b">
@@ -591,8 +591,6 @@ function initFiltros(){
     if (!hasS[F.ed] && MET === 'sin') MET = 'personas';
     if (F.inst !== 'all' && !instEnEd().includes(F.inst)) F.inst = 'all';
   });
-  seg('ja-f-sx', [['all', 'Todos'], ...DIC.sexo.map((s, i) => [i, s])].filter(([v]) => v === 'all' || B.some(r => r[2] === v && r[6] > 0)), 'sx');
-  $('ja-f-nac').innerHTML = '<option value="all">Todas</option>' + DIC.nac.map((n, i) => `<option value="${i}">${n}</option>`).join('');
   $('ja-f-inst').innerHTML = '<option value="all">Todas</option>' + DIC.inst.map((n, i) => `<option value="${i}">${n}</option>`).join('');
   $('ja-f-nac').onchange = e => { F.nac = e.target.value === 'all' ? 'all' : +e.target.value; render(); };
   $('ja-f-inst').onchange = e => { F.inst = e.target.value === 'all' ? 'all' : +e.target.value; render(); };
@@ -741,7 +739,7 @@ function renderGraficos(a){
       { type:'line', label:'% con pago acreditado', data:pct, yAxisID:'y2', borderColor:C.amar, backgroundColor:C.amar, pointRadius:4, tension:.3, noLbl:true },
       { label:'Habilitados', data:hab, backgroundColor:C.azul, borderRadius:5 }] },
     options:{ maintainAspectRatio:false, layout:{ padding:{ top:26 } }, plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10 } } },
-      scales:{ y:{ display:false, grace:'14%' }, y2:{ position:'right', min:0, max:100, ticks:{ callback:v => v + ' %' }, grid:{ display:false } }, x:{ grid:{ display:false } } } } });
+      scales:{ y:{ display:false, grace:'14%' }, y2:{ position:'left', min:0, max:100, ticks:{ callback:v => v + ' %' }, grid:{ display:false } }, x:{ grid:{ display:false } } } } });
 }
 
 /* ---------- instituciones ejecutoras ---------- */
@@ -812,7 +810,21 @@ function renderTabla(){
 }
 
 /* ---------- render general ---------- */
+// Opciones de sexo y nacionalidad: solo las categorías con habilitados en la edición elegida
+// (nunca aparece «Sin dato» si no hay casos; si el filtro elegido no existe en la edición, se quita)
+function opcionesFiltros(){
+  const hay = idx => [...new Set(B.filter(r => r[0] === F.ed && r[6] > 0).map(r => r[idx]))].sort((x, y) => x - y);
+  const sx = hay(2), na = hay(3);
+  if (F.sx !== 'all' && !sx.includes(F.sx)) F.sx = 'all';
+  if (F.nac !== 'all' && !na.includes(F.nac)) F.nac = 'all';
+  const firma = F.ed + '|' + sx + '|' + na;
+  if (opcionesFiltros.firma === firma) return;
+  opcionesFiltros.firma = firma;
+  seg('ja-f-sx', [['all', 'Todos'], ...sx.map(i => [i, DIC.sexo[i]])], 'sx');
+  $('ja-f-nac').innerHTML = '<option value="all">Todas</option>' + na.map(i => `<option value="${i}">${DIC.nac[i]}</option>`).join('');
+}
 function render(){
+  opcionesFiltros();
   marcaSeg('ja-f-ed', F.ed); marcaSeg('ja-f-sx', F.sx);
   $('ja-f-nac').value = String(F.nac); $('ja-f-inst').value = String(F.inst);
   const a = agrega();
