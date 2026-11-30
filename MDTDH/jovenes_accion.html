@@ -87,7 +87,7 @@
   .ja-tabs button.on{background:var(--azul);color:#fff}
   .ja-corte{font-size:12px;color:var(--subtexto);text-align:right;margin:-4px 0 10px}
   .ja-corte b{color:var(--azul)}
-  .ja-fbar{position:sticky;top:104px;z-index:600;background:#fff;border:1px solid var(--gris-bd);border-radius:10px;padding:10px 14px;margin-bottom:8px;display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;box-shadow:0 4px 14px rgba(55,48,108,.08)}
+  .ja-fbar{position:sticky;top:var(--ja-sticky-top,150px);z-index:90;background:#fff;border:1px solid var(--gris-bd);border-radius:10px;padding:10px 14px;margin-bottom:8px;display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;box-shadow:0 4px 14px rgba(55,48,108,.08)}
   .ja-fbar label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--subtexto);margin-bottom:4px}
   .ja-fbar select{border:1px solid var(--gris-bd);border-radius:7px;padding:6px 8px;font:inherit;font-size:12.5px;color:var(--texto);background:#fff;min-width:170px;max-width:260px}
   .ja-limpiar{margin-left:auto;border:1px solid var(--gris-bd);background:#fff;border-radius:7px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;color:var(--subtexto);cursor:pointer}
@@ -166,9 +166,6 @@
   table.ja-hm tfoot td{font-weight:700;color:var(--azul);background:var(--azul-pale);cursor:default}
   .ja-tbar{display:flex;gap:10px;align-items:center;padding:10px 16px 0}
   .ja-tbar input{border:1px solid var(--gris-bd);border-radius:7px;padding:6px 10px;font:inherit;font-size:12.5px;width:240px}
-  table.ja-ficha{width:100%;border-collapse:collapse;font-size:13px;line-height:1.6}
-  table.ja-ficha th{width:200px;text-align:left;vertical-align:top;color:var(--azul);padding:9px 12px;background:var(--azul-pale);border-bottom:1px solid #fff}
-  table.ja-ficha td{padding:9px 12px;border-bottom:1px solid var(--gris-bd)}
   @media(max-width:1100px){.ja-mapa-grid,.ja-inst-grid{grid-template-columns:1fr}.ja-fbar{position:static}}
 </style>
 </head>
@@ -190,7 +187,6 @@
 <nav class="ja-tabs" id="ja-tabs" role="tablist" aria-label="Secciones de Jóvenes en Acción">
   <button type="button" role="tab" data-tab="resumen" class="on">Resumen del programa</button>
   <button type="button" role="tab" data-tab="habilitados">Habilitados y pagos</button>
-  <button type="button" role="tab" data-tab="ficha">Ficha del indicador</button>
 </nav>
 
 <!-- PESTAÑA «RESUMEN DEL PROGRAMA» · contenido existente, sin cambios (solo queda envuelto en este div) -->
@@ -353,29 +349,6 @@
   </div>
 </div>
 
-<!-- ═════════════ PESTAÑA NUEVA · FICHA DEL INDICADOR ═════════════ -->
-<div id="tab-ficha" class="ja-panel" role="tabpanel" hidden>
-  <div class="card-b">
-    <div class="h"><div><b>Ficha del indicador</b><div class="sub">Jóvenes en Acción · habilitados, pagos e inversión</div></div></div>
-    <div class="c">
-      <table class="ja-ficha">
-        <tr><th>Nombre</th><td>Habilitados, pagos acreditados e inversión del programa Jóvenes en Acción</td></tr>
-        <tr><th>Definición</th><td>Número de jóvenes habilitados en cada edición del programa, su situación de pago y el monto devengado frente al monto de inversión previsto.</td></tr>
-        <tr><th>Fórmulas</th><td>
-          <b>Habilitados</b> = número de personas únicas habilitadas en la edición.<br>
-          <b>% con pago</b> = habilitados con al menos un pago acreditado / habilitados × 100.<br>
-          <b>Monto devengado</b> = suma de los pagos acreditados.<br>
-          <b>Monto de inversión</b> = habilitados × monto por beneficiario (USD 1.200 en 2025 y 2026; USD 800 en 2026 · II).<br>
-          <b>% de ejecución</b> = monto devengado / monto de inversión × 100.</td></tr>
-        <tr><th>Unidad de medida</th><td>Personas · dólares de los Estados Unidos · porcentaje</td></tr>
-        <tr><th>Desagregación</th><td>Edición, provincia, cantón, sexo, nacionalidad, institución ejecutora y número de pagos acreditados</td></tr>
-        <tr><th>Fuente</th><td>Ministerio de Trabajo y Desarrollo Humano · base de habilitados del programa Jóvenes en Acción</td></tr>
-        <tr><th>Periodicidad</th><td>Se actualiza con cada nueva carga de habilitados y pagos</td></tr>
-        <tr><th>Fecha de corte</th><td id="ja-ficha-corte">–</td></tr>
-      </table>
-    </div>
-  </div>
-</div>
 
 
 <div class="gov-close"><img src="../imagenes/EL_NUEVO_ECUADOR_LOGO.png" alt="Gobierno del Ecuador"></div>
@@ -521,7 +494,7 @@ fetch(PATH, { cache:'no-cache' })
 /* ═════════════ NUEVO · pestañas de la página ═════════════ */
 (function(){
 'use strict';
-const TABS = ['resumen', 'habilitados', 'ficha'];
+const TABS = ['resumen', 'habilitados'];
 function abrir(t){
   if (!TABS.includes(t)) t = 'resumen';
   document.querySelectorAll('#ja-tabs button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
@@ -530,6 +503,19 @@ function abrir(t){
   window.dispatchEvent(new CustomEvent('ja-tab', { detail:t }));
 }
 document.querySelectorAll('#ja-tabs button').forEach(b => b.onclick = () => abrir(b.dataset.tab));
+// La barra de filtros se fija justo debajo de lo que ya queda fijo arriba (encabezado, menú principal y
+// breadcrumb), y por debajo de ellos en capas: así nunca tapa el menú ni sus desplegables.
+function ajustarFbar(){
+  let bajo = 0;
+  document.querySelectorAll('.header, .mega-nav, .breadcrumb').forEach(el => {
+    const cs = getComputedStyle(el);
+    if (cs.position === 'sticky' || cs.position === 'fixed') bajo = Math.max(bajo, (parseFloat(cs.top) || 0) + el.offsetHeight);
+  });
+  document.documentElement.style.setProperty('--ja-sticky-top', (bajo + 8) + 'px');
+}
+ajustarFbar();
+window.addEventListener('resize', ajustarFbar);
+window.addEventListener('load', ajustarFbar);
 abrir(location.hash.replace('#', ''));
 window.addEventListener('hashchange', () => abrir(location.hash.replace('#', '')));
 })();
@@ -850,7 +836,6 @@ fetch(PATH, { cache:'no-cache' })
     });
     F.ed = EDS.length - 1;   // abre en la edición más reciente
     $('ja-corte').innerHTML = `Información con corte al <b>${fechaLarga(J.fecha_corte)}</b>`;
-    $('ja-ficha-corte').textContent = fechaLarga(J.fecha_corte);
     iniciar();
   })
   .catch(() => {
