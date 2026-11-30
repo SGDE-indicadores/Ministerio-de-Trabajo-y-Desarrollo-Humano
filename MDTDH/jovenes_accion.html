@@ -6,6 +6,11 @@
 <link rel="stylesheet" href="../assets/css/shared.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="../assets/js/export-utils.js"></script>
+<!-- NUEVO · mapa de la pestaña «Habilitados y pagos» (mismas librerías que kpi_contratos.html) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="../assets/js/geojson_js.js"></script>
+<script src="../assets/js/ecuador-map.js"></script>
 <style>
   /* Plantilla de las páginas de KPI del portal (Contratos, Compensación jubilar, Alertas SUUSEN) */
   :root{--ejec:#4F449A;--curso:#C99200;--prog:#B9B2DE}
@@ -75,6 +80,96 @@
   @media(max-width:900px){.k-grid,.det-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}.k .v{font-size:22px}}
   @media(max-width:560px){.tl{grid-template-columns:1fr 1fr;row-gap:14px}.tl::before{display:none}}
   @media(prefers-reduced-motion:reduce){.tl-p.en_ejecucion .tl-dot::after,.det{animation:none}.barra div,.cob div{transition:none}}
+
+  /* ═════════════ NUEVO · pestañas y «Habilitados y pagos» (prefijo ja-) ═════════════ */
+  .ja-tabs{display:flex;gap:6px;background:#fff;border:1px solid var(--gris-bd);border-radius:24px;padding:4px;width:max-content;max-width:100%;flex-wrap:wrap;margin:0 0 16px}
+  .ja-tabs button{border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--azul);padding:7px 16px;border-radius:20px;cursor:pointer}
+  .ja-tabs button.on{background:var(--azul);color:#fff}
+  .ja-corte{font-size:12px;color:var(--subtexto);text-align:right;margin:-4px 0 10px}
+  .ja-corte b{color:var(--azul)}
+  .ja-fbar{position:sticky;top:104px;z-index:600;background:#fff;border:1px solid var(--gris-bd);border-radius:10px;padding:10px 14px;margin-bottom:8px;display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;box-shadow:0 4px 14px rgba(55,48,108,.08)}
+  .ja-fbar label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--subtexto);margin-bottom:4px}
+  .ja-fbar select{border:1px solid var(--gris-bd);border-radius:7px;padding:6px 8px;font:inherit;font-size:12.5px;color:var(--texto);background:#fff;min-width:170px;max-width:260px}
+  .ja-limpiar{margin-left:auto;border:1px solid var(--gris-bd);background:#fff;border-radius:7px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;color:var(--subtexto);cursor:pointer}
+  .ja-seg{display:inline-flex;background:var(--gris);border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+  .ja-seg button{border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--azul);padding:6px 12px;border-radius:6px;cursor:pointer;transition:background .2s,color .2s}
+  .ja-seg button.on{background:var(--azul);color:#fff}
+  .ja-seg button:disabled{opacity:.35;cursor:not-allowed}
+  .ja-activos{display:flex;gap:6px;flex-wrap:wrap;min-height:26px;margin:0 0 10px;align-items:center;font-size:12px;color:var(--subtexto)}
+  .ja-pill{background:var(--amarillo-l);border:1px solid var(--amarillo);color:#6B4E00;border-radius:14px;padding:3px 10px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit}
+  .ja-pill::after{content:" ✕";font-weight:400}
+  .ja-k .k.off{opacity:.45}
+  .ja-k .k .v{font-size:24px}
+  .ja-k .bar{height:6px;background:var(--gris-bd);border-radius:3px;margin-top:7px;overflow:hidden}
+  .ja-k .bar div{height:100%;background:var(--amarillo-d);width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+  .ja-chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;background:var(--azul-pale);color:var(--azul)}
+  /* mapa */
+  .ja-mapa-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}
+  #ja-map-wrap{position:relative;z-index:0;isolation:isolate}
+  #ja-map{height:500px;border-radius:8px;background:#EAF2FB}
+  .leaflet-container{font-family:Arial,sans-serif}
+  .prov-tooltip{font-family:Arial,sans-serif;font-size:12px}.prov-tooltip b{color:var(--azul)}
+  #ja-gal-inset{position:absolute;left:12px;bottom:12px;width:140px;background:#fff;border:2px solid var(--gris-bd);border-radius:8px;box-shadow:0 4px 16px rgba(13,43,85,.18);overflow:hidden;z-index:500}
+  .ja-inset-label{font-size:10px;font-weight:700;color:var(--azul);text-transform:uppercase;letter-spacing:.4px;padding:5px 8px 3px;border-bottom:1px solid var(--gris-bd)}
+  #ja-map-gal{height:86px;cursor:pointer}
+  .ja-map-hint{position:absolute;right:12px;top:12px;z-index:500;background:rgba(255,255,255,.92);border:1px solid var(--gris-bd);border-radius:8px;padding:6px 10px;font-size:11.5px;color:var(--subtexto)}
+  .ja-legend{display:flex;align-items:center;gap:8px;padding:10px 4px 2px;font-size:11px;color:var(--subtexto)}
+  .ja-legend-scale{flex:1;height:10px;border-radius:6px;background:linear-gradient(90deg,#F5F6F8,var(--lc,#4F449A))}
+  #ja-prov-lista{display:flex;flex-direction:column;gap:2px;max-height:452px;overflow-y:auto}
+  .ja-prov-row{display:grid;grid-template-columns:20px 12px 1fr 84px 48px;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;cursor:pointer;font-size:12.5px}
+  .ja-prov-row:hover,.ja-prov-row.sel{background:var(--azul-pale)}
+  .ja-prov-row.sel{outline:2px solid var(--amarillo)}
+  .ja-prov-row .rank{font-weight:700;color:var(--subtexto);font-size:11px}
+  .ja-prov-row .dot{width:12px;height:12px;border-radius:3px}
+  .ja-prov-row .val{text-align:right;font-weight:700;color:var(--azul);font-variant-numeric:tabular-nums}
+  .ja-prov-row .pct{text-align:right;color:var(--subtexto);font-size:11.5px}
+  .ja-provcard{display:none;background:linear-gradient(135deg,var(--azul) 0%,#37306C 100%);color:#fff;border-radius:10px;padding:14px 16px;margin-bottom:10px}
+  .ja-provcard.on{display:block;animation:jaEntra .35s ease both}
+  .ja-provcard .t{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--amarillo)}
+  .ja-provcard .n{font-size:18px;font-weight:700;margin:2px 0 8px}
+  .ja-provcard .r{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .ja-provcard .r div{background:rgba(255,255,255,.1);border-radius:7px;padding:7px 9px;font-size:11px}
+  .ja-provcard .r b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+  .ja-provcard .i{margin-top:8px;font-size:11.5px}
+  .ja-provcard .i b{color:var(--amarillo)}
+  /* instituciones, mapa de calor y tablas */
+  .ja-inst-grid{display:grid;grid-template-columns:.9fr 1.5fr;gap:20px;align-items:start}
+  .ja-scroll{overflow:auto}
+  table.ja-tp{width:100%;border-collapse:collapse;font-size:12.3px;font-variant-numeric:tabular-nums}
+  table.ja-tp th{position:sticky;top:0;background:#fff;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--subtexto);text-align:right;padding:8px;border-bottom:2px solid var(--gris-bd);white-space:nowrap}
+  table.ja-tp th[data-k]{cursor:pointer;user-select:none}
+  table.ja-tp th[data-k]:hover{color:var(--azul)}
+  table.ja-tp th.s::after{content:" ▼";color:var(--amarillo-d)}
+  table.ja-tp th.s.asc::after{content:" ▲"}
+  table.ja-tp th:first-child,table.ja-tp td:first-child{text-align:left}
+  table.ja-tp td{padding:6px 8px;border-bottom:1px solid #EEF0F5;text-align:right}
+  table.ja-tp tbody tr[data-i]{cursor:pointer}
+  table.ja-tp tbody tr[data-i]:hover td{background:var(--azul-pale)}
+  table.ja-tp tbody tr.sel td{background:var(--amarillo-l)}
+  table.ja-tp tbody tr.off td{opacity:.4}
+  table.ja-tp tfoot td{font-weight:700;background:var(--azul-pale);border-top:2px solid var(--azul);color:var(--azul);position:sticky;bottom:0}
+  table.ja-inv{margin-top:8px}
+  #ja-tp td:nth-child(2),#ja-tp th:nth-child(2){text-align:left}
+  .ja-mini{display:inline-block;width:56px;height:6px;background:var(--gris-bd);border-radius:3px;vertical-align:middle;margin-left:6px;overflow:hidden}
+  .ja-mini i{display:block;height:100%;background:var(--azul)}
+  .ja-semaf{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  table.ja-hm{border-collapse:separate;border-spacing:3px;font-size:11.5px;font-variant-numeric:tabular-nums;width:100%}
+  table.ja-hm th{font-size:10.5px;color:var(--subtexto);font-weight:700;padding:4px 6px}
+  table.ja-hm thead th{text-align:center;max-width:140px;white-space:normal;line-height:1.25}
+  table.ja-hm tbody th{text-align:left;cursor:pointer;white-space:nowrap}
+  table.ja-hm td{text-align:center;padding:6px 4px;border-radius:5px;cursor:pointer;min-width:84px;transition:transform .15s}
+  table.ja-hm td:hover{transform:scale(1.06);box-shadow:0 2px 8px rgba(55,48,108,.25)}
+  table.ja-hm td.na{background:repeating-linear-gradient(135deg,#F4F5F8 0 6px,#ECEEF3 6px 12px);cursor:default;color:transparent}
+  table.ja-hm td.na:hover{transform:none;box-shadow:none}
+  table.ja-hm td.sel{outline:3px solid var(--amarillo)}
+  table.ja-hm tr.selr th,table.ja-hm th.selc{color:var(--azul)}
+  table.ja-hm tfoot td{font-weight:700;color:var(--azul);background:var(--azul-pale);cursor:default}
+  .ja-tbar{display:flex;gap:10px;align-items:center;padding:10px 16px 0}
+  .ja-tbar input{border:1px solid var(--gris-bd);border-radius:7px;padding:6px 10px;font:inherit;font-size:12.5px;width:240px}
+  table.ja-ficha{width:100%;border-collapse:collapse;font-size:13px;line-height:1.6}
+  table.ja-ficha th{width:200px;text-align:left;vertical-align:top;color:var(--azul);padding:9px 12px;background:var(--azul-pale);border-bottom:1px solid #fff}
+  table.ja-ficha td{padding:9px 12px;border-bottom:1px solid var(--gris-bd)}
+  @media(max-width:1100px){.ja-mapa-grid,.ja-inst-grid{grid-template-columns:1fr}.ja-fbar{position:static}}
 </style>
 </head>
 <body>
@@ -91,6 +186,15 @@
   <p id="interpretacion" style="margin-top:6px"></p>
 </div>
 
+<!-- NUEVO · pestañas -->
+<nav class="ja-tabs" id="ja-tabs" role="tablist" aria-label="Secciones de Jóvenes en Acción">
+  <button type="button" role="tab" data-tab="resumen" class="on">Resumen del programa</button>
+  <button type="button" role="tab" data-tab="habilitados">Habilitados y pagos</button>
+  <button type="button" role="tab" data-tab="ficha">Ficha del indicador</button>
+</nav>
+
+<!-- PESTAÑA «RESUMEN DEL PROGRAMA» · contenido existente, sin cambios (solo queda envuelto en este div) -->
+<div id="tab-resumen" class="ja-panel" role="tabpanel">
 <div id="error"></div>
 <div id="contenido" hidden>
   <div class="k-grid" id="kpis"></div>
@@ -148,6 +252,131 @@
     <ul class="notas" id="notas"></ul>
   </div>
 </div>
+</div><!-- /tab-resumen -->
+
+<!-- ═════════════ PESTAÑA NUEVA · HABILITADOS Y PAGOS (lee datos/kpis/jovenes_accion/dashboard_data.json) ═════════════ -->
+<div id="tab-habilitados" class="ja-panel" role="tabpanel" hidden>
+  <div id="ja-error"></div>
+  <div id="ja-contenido" hidden>
+    <div class="ja-corte" id="ja-corte"></div>
+
+    <div class="ja-fbar">
+      <div><label>Edición del programa</label><div class="ja-seg" id="ja-f-ed"></div></div>
+      <div><label>Sexo</label><div class="ja-seg" id="ja-f-sx"></div></div>
+      <div><label for="ja-f-nac">Nacionalidad</label><select id="ja-f-nac"></select></div>
+      <div><label for="ja-f-inst">Institución ejecutora</label><select id="ja-f-inst"></select></div>
+      <button class="ja-limpiar" id="ja-limpiar" type="button">Limpiar filtros</button>
+    </div>
+    <div class="ja-activos" id="ja-activos"></div>
+
+    <div class="k-grid ja-k" id="ja-kpis"></div>
+
+    <div class="card-b">
+      <div class="h"><div><b>Distribución territorial</b><div class="sub">Haz clic en una provincia del mapa o de la lista para filtrar todo el tablero; otro clic la quita</div></div>
+        <div class="ja-seg" id="ja-f-met"></div></div>
+      <div class="c">
+        <div class="ja-mapa-grid">
+          <div id="ja-map-wrap"><div id="ja-map"></div>
+            <div id="ja-gal-inset"><div class="ja-inset-label">Galápagos</div><div id="ja-map-gal"></div></div>
+            <div class="ja-map-hint" id="ja-map-hint"></div></div>
+          <div>
+            <div class="ja-provcard" id="ja-provcard"></div>
+            <div id="ja-prov-lista"></div>
+            <div class="ja-legend"><span id="ja-leg-min"></span><div class="ja-legend-scale" id="ja-leg-scale"></div><span id="ja-leg-max"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="card-b">
+        <div class="h"><div><b>Habilitados según número de pagos acreditados</b><div class="sub">Cada barra es una parte de los habilitados; juntas suman el 100 %</div></div></div>
+        <div class="c"><div class="chart-box" style="height:250px"><canvas id="ja-g-dist" role="img" aria-label="Habilitados según número de pagos acreditados"></canvas></div></div>
+      </div>
+      <div class="card-b">
+        <div class="h"><div><b>Inversión y ejecución por edición</b><div class="sub">Monto devengado frente a monto de inversión · clic en una edición para seleccionarla</div></div></div>
+        <div class="c"><div class="chart-box" style="height:190px"><canvas id="ja-g-inv" role="img" aria-label="Monto devengado frente a inversión por edición"></canvas></div>
+          <table class="ja-tp ja-inv" id="ja-t-inv"></table></div>
+      </div>
+    </div>
+
+    <div class="card-b">
+      <div class="h"><div><b>Instituciones ejecutoras</b><div class="sub">Situación de pago de los habilitados de cada institución · clic en una barra o fila para filtrar el tablero</div></div><span class="ja-chip" id="ja-inst-chip"></span></div>
+      <div class="c">
+        <div class="ja-inst-grid">
+          <div><div class="leyenda" id="ja-inst-ley"></div><div class="chart-box" id="ja-inst-box" style="height:260px"><canvas id="ja-g-inst" role="img" aria-label="Situación de pago por institución ejecutora"></canvas></div></div>
+          <div class="ja-scroll"><table class="ja-tp" id="ja-t-inst"></table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-b">
+      <div class="h"><div><b>Cobertura territorial por institución</b><div class="sub">Habilitados por provincia e institución ejecutora · clic en una celda para filtrar por ambas</div></div>
+        <div class="ja-seg" id="ja-hm-mode"><button type="button" data-v="n" class="on">Habilitados</button><button type="button" data-v="pc">% con pago</button><button type="button" data-v="ej">% de ejecución</button></div></div>
+      <div class="c" style="padding-top:8px"><div class="ja-scroll"><table class="ja-hm" id="ja-hm"></table></div>
+        <div class="nota">Celda vacía: la institución no ejecuta el programa en esa provincia en la edición seleccionada.</div></div>
+    </div>
+
+    <div class="g2">
+      <div class="card-b">
+        <div class="h"><div><b>Habilitados por sexo</b><div class="sub">Clic en un segmento para filtrar</div></div></div>
+        <div class="c"><div class="chart-box" style="height:230px"><canvas id="ja-g-sexo" role="img" aria-label="Habilitados por sexo"></canvas></div></div>
+      </div>
+      <div class="card-b">
+        <div class="h"><div><b>Habilitados por nacionalidad</b><div class="sub">Clic en un segmento para filtrar</div></div></div>
+        <div class="c"><div class="chart-box" style="height:230px"><canvas id="ja-g-nac" role="img" aria-label="Habilitados por nacionalidad"></canvas></div></div>
+      </div>
+    </div>
+
+    <div class="card-b">
+      <div class="h"><div><b id="ja-cant-t">Cantones</b><div class="sub" id="ja-cant-s"></div></div></div>
+      <div class="c"><div class="chart-box" style="height:270px"><canvas id="ja-g-cant" role="img" aria-label="Habilitados por cantón"></canvas></div></div>
+    </div>
+
+    <div class="card-b">
+      <div class="h"><div><b>Tabulado provincial</b><div class="sub">Clic en un encabezado para ordenar · clic en una fila para filtrar</div></div></div>
+      <div class="ja-tbar"><input id="ja-buscar" type="search" placeholder="Buscar provincia…" aria-label="Buscar provincia"></div>
+      <div class="ja-scroll" style="max-height:540px;padding:6px 16px 14px"><table class="ja-tp" id="ja-tp"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+    </div>
+
+    <div class="card-b">
+      <div class="h"><div><b>Notas para la lectura</b><div class="sub">Consideraciones sobre las cifras</div></div></div>
+      <ul class="notas">
+        <li><b>Habilitados</b>: personas únicas registradas en la base de habilitados de cada edición. Una persona habilitada en dos ediciones cuenta en ambas.</li>
+        <li><b>Con pago acreditado</b>: habilitados con al menos un pago acreditado. <b>Monto devengado</b>: suma de los pagos acreditados.</li>
+        <li><b>Monto de inversión</b>: habilitados × monto por beneficiario de la edición (USD 1.200 en las ediciones 2025 y 2026; USD 800 en la ampliación 2026 · II). <b>% de ejecución</b>: monto devengado / monto de inversión.</li>
+        <li><b>Sin pago generado</b>: habilitados a los que aún no se ha generado ningún pago; solo aplica a la edición 2026 · II.</li>
+        <li>«Pago generado, ninguno acreditado» incluye pagos pendientes, rechazados o reversados.</li>
+        <li>Los habilitados sin provincia registrada se incluyen en los totales y en la tabla, pero no en el mapa.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════ PESTAÑA NUEVA · FICHA DEL INDICADOR ═════════════ -->
+<div id="tab-ficha" class="ja-panel" role="tabpanel" hidden>
+  <div class="card-b">
+    <div class="h"><div><b>Ficha del indicador</b><div class="sub">Jóvenes en Acción · habilitados, pagos e inversión</div></div></div>
+    <div class="c">
+      <table class="ja-ficha">
+        <tr><th>Nombre</th><td>Habilitados, pagos acreditados e inversión del programa Jóvenes en Acción</td></tr>
+        <tr><th>Definición</th><td>Número de jóvenes habilitados en cada edición del programa, su situación de pago y el monto devengado frente al monto de inversión previsto.</td></tr>
+        <tr><th>Fórmulas</th><td>
+          <b>Habilitados</b> = número de personas únicas habilitadas en la edición.<br>
+          <b>% con pago</b> = habilitados con al menos un pago acreditado / habilitados × 100.<br>
+          <b>Monto devengado</b> = suma de los pagos acreditados.<br>
+          <b>Monto de inversión</b> = habilitados × monto por beneficiario (USD 1.200 en 2025 y 2026; USD 800 en 2026 · II).<br>
+          <b>% de ejecución</b> = monto devengado / monto de inversión × 100.</td></tr>
+        <tr><th>Unidad de medida</th><td>Personas · dólares de los Estados Unidos · porcentaje</td></tr>
+        <tr><th>Desagregación</th><td>Edición, provincia, cantón, sexo, nacionalidad, institución ejecutora y número de pagos acreditados</td></tr>
+        <tr><th>Fuente</th><td>Ministerio de Trabajo y Desarrollo Humano · base de habilitados del programa Jóvenes en Acción</td></tr>
+        <tr><th>Periodicidad</th><td>Se actualiza con cada nueva carga de habilitados y pagos</td></tr>
+        <tr><th>Fecha de corte</th><td id="ja-ficha-corte">–</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
 
 <div class="gov-close"><img src="../imagenes/EL_NUEVO_ECUADOR_LOGO.png" alt="Gobierno del Ecuador"></div>
 </section></main>
@@ -283,9 +512,340 @@ fetch(PATH, { cache:'no-cache' })
     kpis(); timeline(); detalle(); graficos(); cobertura(); textos();
   })
   .catch(err => {
-    $('error').innerHTML = `<div class="aviso-err"><b>No se pudieron cargar los datos de Jóvenes en Acción.</b><br>${err.message}<br>
-      <span style="font-size:12px">Revisa que exista <code>datos/kpis/jovenes_accion/periodos.csv</code> y abre el portal mediante un servidor local o GitHub Pages.</span></div>`;
+    // MODIFICADO · aviso neutro: sin rutas de archivos ni mensajes técnicos
+    $('error').innerHTML = '<div class="aviso-err"><b>La información de Jóvenes en Acción no está disponible en este momento.</b></div>';
   });
+})();
+</script>
+<script>
+/* ═════════════ NUEVO · pestañas de la página ═════════════ */
+(function(){
+'use strict';
+const TABS = ['resumen', 'habilitados', 'ficha'];
+function abrir(t){
+  if (!TABS.includes(t)) t = 'resumen';
+  document.querySelectorAll('#ja-tabs button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  TABS.forEach(x => { document.getElementById('tab-' + x).hidden = x !== t; });
+  if (history.replaceState) history.replaceState(null, '', t === 'resumen' ? location.pathname : '#' + t);
+  window.dispatchEvent(new CustomEvent('ja-tab', { detail:t }));
+}
+document.querySelectorAll('#ja-tabs button').forEach(b => b.onclick = () => abrir(b.dataset.tab));
+abrir(location.hash.replace('#', ''));
+window.addEventListener('hashchange', () => abrir(location.hash.replace('#', '')));
+})();
+
+/* ═════════════ NUEVO · «Habilitados y pagos» (datos/kpis/jovenes_accion/dashboard_data.json) ═════════════
+   JSON (lo genera actualizar_dashboard.py):
+     t.base   = [ed, prov, sexo, nac, inst, sit, personas, con_pago, pagos, monto, inversion]
+     t.canton = [ed, canton, inst, sit, personas, con_pago, monto, inversion]
+     dic.canton[i] = [prov, id_canton, nombre]
+     sit: 0 sin pago generado · 1 pago generado, ninguno acreditado · 2..5 = 1..4 pagos acreditados        */
+(function(){
+'use strict';
+const PATH = '../datos/kpis/jovenes_accion/dashboard_data.json';
+const $ = id => document.getElementById(id);
+const nf = n => Math.round(n || 0).toLocaleString('es-EC');
+const p1 = v => (v || 0).toLocaleString('es-EC', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' %';
+const pc = (a, b) => b ? p1(100 * a / b) : '–';
+const usdM = n => 'USD ' + ((n || 0) / 1e6).toLocaleString('es-EC', { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' M';
+const usd2 = n => (n || 0).toLocaleString('es-EC', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const C = { azul:'#4F449A', amar:'#C99200', lila:'#D2CCEE', verde:'#2E8B57', rojo:'#C4262E' };
+const FUERA_MAPA = ['Sin provincia', 'Zonas no delimitadas'];
+const REDUCIDO = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let J, B, CT, DIC, EDS, hasS = [], maxp = [];
+const F = { ed:0, sx:'all', nac:'all', inst:'all', p:'all' };
+let MET = 'personas', SORT = { k:'personas', asc:false }, HM = 'n', mapa = null, dibujado = false;
+const G = {};
+
+/* ---------- agregación ---------- */
+const vacio = () => ({ personas:0, con:0, sin:0, pagos:0, monto:0, inv:0, sit:[0,0,0,0,0,0] });
+function suma(a, r){ a.personas += r[6]; a.con += r[7]; a.pagos += r[8]; a.monto += r[9]; a.inv += r[10]; a.sit[r[5]] += r[6]; if (r[5] === 0) a.sin += r[6]; return a; }
+function pasa(r, skip, ed){
+  return r[0] === (ed == null ? F.ed : ed) && (skip === 'sx' || F.sx === 'all' || r[2] === F.sx) && (skip === 'nac' || F.nac === 'all' || r[3] === F.nac)
+      && (skip === 'inst' || F.inst === 'all' || r[4] === F.inst) && (skip === 'p' || F.p === 'all' || r[1] === F.p);
+}
+const agrega = (skip, ed) => B.reduce((a, r) => pasa(r, skip, ed) ? suma(a, r) : a, vacio());
+function porDim(idx, skip){ const m = {}; B.forEach(r => { if (pasa(r, skip)) suma(m[r[idx]] ||= vacio(), r); }); return m; }
+const ejec = a => a.inv ? 100 * a.monto / a.inv : 0;
+const instEnEd = () => [...new Set(B.filter(r => r[0] === F.ed && r[6] > 0).map(r => r[4]))].sort((x, y) => x - y);
+
+/* ---------- contador animado ---------- */
+function anima(el, to, fmt){
+  const from = +el.dataset.v || 0; el.dataset.v = to;
+  if (REDUCIDO){ el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const paso = t => { const k = Math.min(1, (t - t0) / 650), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(paso); };
+  requestAnimationFrame(paso);
+}
+
+/* ---------- filtros ---------- */
+function seg(id, opts, key, extra){
+  $(id).innerHTML = opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
+  $(id).querySelectorAll('button').forEach(b => b.onclick = () => { F[key] = b.dataset.v === 'all' ? 'all' : +b.dataset.v; if (extra) extra(); render(); });
+}
+function marcaSeg(id, val){ $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', String(b.dataset.v) === String(val))); }
+function initFiltros(){
+  seg('ja-f-ed', EDS.map((e, i) => [i, e.nombre]), 'ed', () => {
+    if (!hasS[F.ed] && MET === 'sin') MET = 'personas';
+    if (F.inst !== 'all' && !instEnEd().includes(F.inst)) F.inst = 'all';
+  });
+  seg('ja-f-sx', [['all', 'Todos'], ...DIC.sexo.map((s, i) => [i, s])].filter(([v]) => v === 'all' || B.some(r => r[2] === v && r[6] > 0)), 'sx');
+  $('ja-f-nac').innerHTML = '<option value="all">Todas</option>' + DIC.nac.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+  $('ja-f-inst').innerHTML = '<option value="all">Todas</option>' + DIC.inst.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+  $('ja-f-nac').onchange = e => { F.nac = e.target.value === 'all' ? 'all' : +e.target.value; render(); };
+  $('ja-f-inst').onchange = e => { F.inst = e.target.value === 'all' ? 'all' : +e.target.value; render(); };
+  $('ja-limpiar').onclick = () => { Object.assign(F, { sx:'all', nac:'all', inst:'all', p:'all' }); render(); };
+  $('ja-hm-mode').querySelectorAll('button').forEach(b => b.onclick = () => { HM = b.dataset.v; marcaSeg('ja-hm-mode', HM); renderHeatmap(); });
+  $('ja-buscar').oninput = renderTabla;
+}
+function renderActivos(){
+  const p = [];
+  if (F.p !== 'all') p.push(['p', 'Provincia: ' + DIC.prov[F.p]]);
+  if (F.sx !== 'all') p.push(['sx', 'Sexo: ' + DIC.sexo[F.sx]]);
+  if (F.nac !== 'all') p.push(['nac', 'Nacionalidad: ' + DIC.nac[F.nac]]);
+  if (F.inst !== 'all') p.push(['inst', DIC.inst[F.inst]]);
+  $('ja-activos').innerHTML = `<span>Mostrando <b style="color:var(--azul)">${EDS[F.ed].nombre}</b>${p.length ? ' · filtros:' : ''}</span>` +
+    p.map(([k, l]) => `<button type="button" class="ja-pill" data-k="${k}">${l}</button>`).join('');
+  $('ja-activos').querySelectorAll('.ja-pill').forEach(el => el.onclick = () => { F[el.dataset.k] = 'all'; render(); });
+}
+
+/* ---------- indicadores principales ---------- */
+function renderKpis(a){
+  const ant = F.ed > 0 ? agrega(null, F.ed - 1) : null;
+  const dl = (v, vp) => { if (!ant || !vp) return ''; const d = 100 * (v - vp) / vp;
+    return ` <span style="font-weight:700;color:${d >= 0 ? '#1E7B4A' : '#C4262E'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toLocaleString('es-EC', { maximumFractionDigits:0 })} %</span>`; };
+  const S = hasS[F.ed];
+  const defs = [
+    ['Habilitados', a.personas, nf, 'personas únicas' + dl(a.personas, ant && ant.personas), 'dest'],
+    ['Con pago acreditado', a.con, nf, pc(a.con, a.personas) + ' de los habilitados', '', 100 * a.con / (a.personas || 1)],
+    ['Sin pago generado', S ? a.sin : 0, v => S ? nf(v) : '—', S ? pc(a.sin, a.personas) + ' de los habilitados' : 'no aplica en esta edición', S ? '' : 'off'],
+    ['Pagos acreditados', a.pagos, nf, (a.con ? a.pagos / a.con : 0).toLocaleString('es-EC', { maximumFractionDigits:2 }) + ' pagos por usuario'],
+    ['Monto devengado', a.monto, usdM, 'pagos acreditados' + dl(a.monto, ant && ant.monto)],
+    ['Monto de inversión', a.inv, usdM, `habilitados × USD ${nf(EDS[F.ed].monto_por_beneficiario)}`],
+    ['% de ejecución', ejec(a), p1, 'monto devengado / inversión', 'dest', ejec(a)],
+    ['Promedio por usuario', a.con ? a.monto / a.con : 0, v => 'USD ' + nf(v), 'monto devengado / usuarios con pago']
+  ];
+  if (!$('ja-kpis').children.length)
+    $('ja-kpis').innerHTML = defs.map((d, i) => `<div class="k" id="ja-k${i}"><div class="l"></div><div class="v"></div><div class="s"></div>${d[5] != null ? '<div class="bar"><div></div></div>' : ''}</div>`).join('');
+  defs.forEach((d, i) => { const k = $('ja-k' + i); k.className = 'k ' + (d[4] || ''); k.querySelector('.l').textContent = d[0];
+    anima(k.querySelector('.v'), d[1], d[2]); k.querySelector('.s').innerHTML = d[3];
+    if (d[5] != null) k.querySelector('.bar div').style.width = Math.min(100, d[5]) + '%'; });
+}
+
+/* ---------- mapa ---------- */
+const METRICAS = {
+  personas:{ l:'Habilitados', v:a => a.personas, f:nf, c:C.azul },
+  pctcon:  { l:'% con pago', v:a => a.personas ? 100 * a.con / a.personas : 0, f:p1, c:C.verde, rel:true },
+  monto:   { l:'Monto devengado', v:a => a.monto, f:usdM, c:C.amar },
+  ejec:    { l:'% de ejecución', v:ejec, f:p1, c:'#1F6FB2', rel:true },
+  sin:     { l:'Sin pago generado', v:a => a.sin, f:nf, c:C.rojo }
+};
+function renderMapa(){
+  $('ja-f-met').innerHTML = Object.entries(METRICAS).map(([k, m]) => `<button type="button" data-v="${k}" ${k === 'sin' && !hasS[F.ed] ? 'disabled' : ''}>${m.l}</button>`).join('');
+  $('ja-f-met').querySelectorAll('button').forEach(b => b.onclick = () => { MET = b.dataset.v; render(); });
+  marcaSeg('ja-f-met', MET);
+  const M = METRICAS[MET], pp = porDim(1, 'p');
+  const filas = Object.keys(pp).map(Number).map(i => ({ idx:i, p:DIC.prov[i], a:pp[i], value:M.v(pp[i]) })).sort((x, y) => y.value - x.value);
+  const enMapa = filas.filter(f => !FUERA_MAPA.includes(f.p));
+  if (!mapa) mapa = crearMapaEcuador({ mapId:'ja-map', galId:'ja-map-gal', overrides:{ 'SANTO DOMINGO':'Santo Domingo de los Tsáchilas' },
+    onSelect: p => { const i = DIC.prov.indexOf(p); if (i < 0) return; F.p = F.p === i ? 'all' : i; render(); } });
+  const vals = enMapa.map(f => f.value), mn = M.rel && vals.length ? Math.min(...vals) - (Math.max(...vals) - Math.min(...vals)) * 0.2 : 0;
+  const maxV = mapa.render(enMapa.map(f => ({ p:f.p, value:f.value - mn + (M.rel ? 0.0001 : 0),
+    tooltip:`${M.l}: <b>${M.f(f.value)}</b><br>Habilitados: ${nf(f.a.personas)} · con pago: ${pc(f.a.con, f.a.personas)}<br>Ejecución: ${p1(ejec(f.a))}` })), M.c) + mn;
+  if (F.p !== 'all' && !FUERA_MAPA.includes(DIC.prov[F.p])) mapa.highlight(DIC.prov[F.p]);
+  $('ja-leg-min').textContent = M.f(Math.max(0, mn)); $('ja-leg-max').textContent = M.f(maxV);
+  $('ja-leg-scale').style.setProperty('--lc', M.c);
+  $('ja-map-hint').innerHTML = `Coloreado por <b>${M.l.toLowerCase()}</b>`;
+  const tot = M.rel ? 0 : filas.reduce((s, f) => s + f.value, 0);
+  $('ja-prov-lista').innerHTML = filas.map((f, k) => {
+    const t = maxV > mn ? Math.max(0, (f.value - mn) / (maxV - mn)) : 0;
+    return `<div class="ja-prov-row${F.p === f.idx ? ' sel' : ''}" data-i="${f.idx}"><span class="rank">${k + 1}</span>
+      <span class="dot" style="background:${FUERA_MAPA.includes(f.p) ? '#C7CDD9' : _ecmapInterpola('#F5F6F8', M.c, Math.sqrt(t))}"></span><span>${f.p}</span>
+      <span class="val">${M.f(f.value)}</span><span class="pct">${M.rel ? '' : pc(f.value, tot)}</span></div>`; }).join('');
+  document.querySelectorAll('#ja-prov-lista .ja-prov-row').forEach(el => el.onclick = () => { const i = +el.dataset.i; F.p = F.p === i ? 'all' : i; render(); });
+  const card = $('ja-provcard');
+  if (F.p === 'all'){ card.classList.remove('on'); return; }
+  const a = pp[F.p] || vacio(), nac = agrega('p'), rk = filas.findIndex(f => f.idx === F.p) + 1;
+  const dif = (100 * a.con / (a.personas || 1)) - (100 * nac.con / (nac.personas || 1));
+  const ins = {}; B.forEach(r => { if (r[0] === F.ed && r[1] === F.p && pasa(r, 'inst')) ins[r[4]] = (ins[r[4]] || 0) + r[6]; });
+  const totIns = Object.values(ins).reduce((x, y) => x + y, 0);
+  card.innerHTML = `<div class="t">Provincia seleccionada · puesto ${rk} de ${filas.length} en ${M.l.toLowerCase()}</div><div class="n">${DIC.prov[F.p]}</div>
+    <div class="r"><div>Habilitados<b>${nf(a.personas)}</b>${pc(a.personas, nac.personas)} del país</div>
+    <div>Con pago acreditado<b>${pc(a.con, a.personas)}</b>${dif >= 0 ? '▲' : '▼'} ${Math.abs(dif).toLocaleString('es-EC', { maximumFractionDigits:1 })} pp frente al nacional</div>
+    <div>Ejecución<b>${p1(ejec(a))}</b>${usdM(a.monto)} de ${usdM(a.inv)}</div></div>
+    <div class="i">Instituciones ejecutoras: ${Object.entries(ins).sort((x, y) => y[1] - x[1]).map(([i, v]) => `<b>${DIC.inst[i]}</b> ${pc(v, totIns)}`).join(' · ')}</div>`;
+  card.classList.remove('on'); void card.offsetWidth; card.classList.add('on');
+}
+
+/* ---------- gráficos ---------- */
+const lbl = { id:'jaLbl', afterDatasetsDraw(c){ const x = c.ctx; x.save(); x.font = 'bold 11px Arial'; x.fillStyle = '#37306C';
+  c.data.datasets.forEach((ds, i) => { if (ds.noLbl || c.getDatasetMeta(i).hidden) return; c.getDatasetMeta(i).data.forEach((b, j) => { const v = ds.data[j]; if (!v) return;
+    const h = c.options.indexAxis === 'y'; x.textAlign = h ? 'left' : 'center'; x.fillText(ds.fmt ? ds.fmt(v) : nf(v), h ? b.x + 5 : b.x, h ? b.y + 4 : b.y - 6); }); }); x.restore(); } };
+function chart(id, cfg){
+  if (G[id] && G[id].config.type === cfg.type){ G[id].data = cfg.data; G[id].options = cfg.options; G[id].update(); return G[id]; }
+  if (G[id]) G[id].destroy();
+  cfg.options.animation = REDUCIDO ? false : cfg.options.animation;
+  return G[id] = new Chart($(id), cfg);
+}
+const SITCOL = ['#F3C4C7', C.lila, '#9C94CF', C.azul, '#37306C', C.amar];
+
+function renderGraficos(a){
+  // habilitados según número de pagos acreditados
+  const idx = [0, 1, 2, 3, 4, 5].filter(i => (i > 0 || hasS[F.ed]) && (i < 2 || i - 1 <= maxp[F.ed]));
+  chart('ja-g-dist', { type:'bar', plugins:[lbl], data:{ labels:idx.map(i => DIC.sit[i]), datasets:[{ data:idx.map(i => a.sit[i]), backgroundColor:idx.map(i => SITCOL[i]), borderRadius:5 }] },
+    options:{ maintainAspectRatio:false, layout:{ padding:{ top:20 } }, plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:c => ` ${nf(c.raw)} habilitados · ${pc(c.raw, a.personas)}` } } },
+      scales:{ y:{ display:false, grace:'14%' }, x:{ grid:{ display:false }, ticks:{ autoSkip:false, maxRotation:0, callback(v){ const t = this.getLabelForValue(v); return t.length > 18 ? t.split(', ') : t; } } } } } });
+
+  // inversión y ejecución por edición (respeta filtros, menos la edición)
+  const ed = EDS.map((e, i) => agrega(null, i));
+  chart('ja-g-inv', { type:'bar', plugins:[lbl], data:{ labels:EDS.map(e => e.nombre), datasets:[
+      { label:'Monto devengado', data:ed.map(x => x.monto), backgroundColor:EDS.map((e, i) => i === F.ed ? C.azul : '#9C94CF'), borderRadius:4, fmt:usdM },
+      { label:'Monto de inversión', data:ed.map(x => x.inv), backgroundColor:EDS.map((e, i) => i === F.ed ? '#B9B2DE' : '#E3E0F3'), borderRadius:4, fmt:usdM }] },
+    options:{ maintainAspectRatio:false, layout:{ padding:{ top:26 } }, plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10 } } }, scales:{ y:{ display:false, grace:'16%' }, x:{ grid:{ display:false } } },
+      onClick:(e, el) => { if (!el.length) return; F.ed = el[0].index; if (F.inst !== 'all' && !instEnEd().includes(F.inst)) F.inst = 'all'; render(); } } });
+  const T = ed.reduce((s, x) => ({ personas:s.personas + x.personas, monto:s.monto + x.monto, inv:s.inv + x.inv }), { personas:0, monto:0, inv:0 });
+  $('ja-t-inv').innerHTML = `<thead><tr><th>Edición</th><th>Beneficiarios</th><th>Monto devengado</th><th>Monto de inversión</th><th>% ejecución</th></tr></thead><tbody>` +
+    EDS.map((e, i) => `<tr data-i="${i}" class="${i === F.ed ? 'sel' : ''}"><td>${e.codigo}</td><td>${nf(ed[i].personas)}</td><td>${usd2(ed[i].monto)}</td><td>${usd2(ed[i].inv)}</td><td>${p1(ejec(ed[i]))}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><td>Total ${EDS.length} programas</td><td>${nf(T.personas)}</td><td>${usd2(T.monto)}</td><td>${usd2(T.inv)}</td><td>${p1(ejec(T))}</td></tr></tfoot>`;
+  $('ja-t-inv').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { F.ed = +tr.dataset.i; if (F.inst !== 'all' && !instEnEd().includes(F.inst)) F.inst = 'all'; render(); });
+
+  // sexo y nacionalidad
+  const dona = (id, idx, etiquetas, cols, key) => {
+    const m = porDim(idx, key), tot = Object.values(m).reduce((s, x) => s + x.personas, 0);
+    const ks = etiquetas.map((e, i) => i).filter(i => m[i] && m[i].personas);
+    chart(id, { type:'doughnut', data:{ labels:ks.map(i => `${etiquetas[i]} · ${pc(m[i].personas, tot)}`),
+      datasets:[{ data:ks.map(i => m[i].personas), backgroundColor:ks.map(i => F[key] === 'all' || F[key] === i ? cols[i] : '#E4E6EE'), borderWidth:2 }] },
+      options:{ maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10 } }, tooltip:{ callbacks:{ label:c => ` ${nf(c.raw)} habilitados` } } },
+        onClick:(e, el) => { if (!el.length) return; const i = ks[el[0].index]; F[key] = F[key] === i ? 'all' : i; render(); } } });
+  };
+  dona('ja-g-sexo', 2, DIC.sexo, [C.amar, C.azul, '#B5B9C6'], 'sx');
+  dona('ja-g-nac', 3, DIC.nac, [C.azul, '#9C94CF', '#B5B9C6'], 'nac');
+
+  // cantones de la provincia seleccionada (o las 12 provincias con más habilitados)
+  let et, hab, pct;
+  if (F.p === 'all'){
+    const top = Object.entries(porDim(1, 'p')).filter(([i]) => !FUERA_MAPA.includes(DIC.prov[i])).sort((x, y) => y[1].personas - x[1].personas).slice(0, 12);
+    et = top.map(([i]) => DIC.prov[i]); hab = top.map(([, v]) => v.personas); pct = top.map(([, v]) => 100 * v.con / v.personas);
+    $('ja-cant-t').textContent = 'Provincias con más habilitados'; $('ja-cant-s').textContent = 'Selecciona una provincia en el mapa para ver el detalle por cantón';
+  } else {
+    const m = {}; CT.forEach(r => { if (r[0] !== F.ed || DIC.canton[r[1]][0] !== F.p || (F.inst !== 'all' && r[2] !== F.inst)) return;
+      const x = m[r[1]] ||= { personas:0, con:0 }; x.personas += r[4]; x.con += r[5]; });
+    const top = Object.entries(m).sort((x, y) => y[1].personas - x[1].personas).slice(0, 20);
+    et = top.map(([k]) => DIC.canton[k][2]); hab = top.map(([, v]) => v.personas); pct = top.map(([, v]) => 100 * v.con / v.personas);
+    $('ja-cant-t').textContent = 'Cantones de ' + DIC.prov[F.p];
+    $('ja-cant-s').textContent = 'Habilitados (barras) y porcentaje con pago acreditado (línea)' + (F.sx !== 'all' || F.nac !== 'all' ? ' · este gráfico no se desagrega por sexo ni nacionalidad' : '');
+  }
+  chart('ja-g-cant', { type:'bar', plugins:[lbl], data:{ labels:et, datasets:[
+      { type:'line', label:'% con pago acreditado', data:pct, yAxisID:'y2', borderColor:C.amar, backgroundColor:C.amar, pointRadius:4, tension:.3, noLbl:true },
+      { label:'Habilitados', data:hab, backgroundColor:C.azul, borderRadius:5 }] },
+    options:{ maintainAspectRatio:false, layout:{ padding:{ top:26 } }, plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10 } } },
+      scales:{ y:{ display:false, grace:'14%' }, y2:{ position:'right', min:0, max:100, ticks:{ callback:v => v + ' %' }, grid:{ display:false } }, x:{ grid:{ display:false } } } } });
+}
+
+/* ---------- instituciones ejecutoras ---------- */
+function renderInstituciones(){
+  const act = instEnEd(), m = porDim(4, 'inst'), nac = agrega('inst');
+  $('ja-inst-chip').textContent = act.length + (act.length === 1 ? ' institución' : ' instituciones') + ' en ' + EDS[F.ed].nombre;
+  [...$('ja-f-inst').options].forEach(o => { if (o.value !== 'all') o.disabled = !act.includes(+o.value); });
+  const grupos = [['Sin pago generado', [0], SITCOL[0]], ['Pago generado, ninguno acreditado', [1], SITCOL[1]], ['1–2 pagos', [2, 3], SITCOL[2]], ['3 pagos', [4], SITCOL[3]], ['4 pagos', [5], SITCOL[5]]]
+    .filter(([, ii]) => ii.some(i => (i > 0 || hasS[F.ed]) && (i < 2 || i - 1 <= maxp[F.ed])));
+  $('ja-inst-ley').innerHTML = grupos.map(([l, , c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
+  $('ja-inst-box').style.height = Math.max(180, 46 * act.length + 40) + 'px';
+  chart('ja-g-inst', { type:'bar', data:{ labels:act.map(i => DIC.inst[i]), datasets:grupos.map(([l, ii, c]) => ({ label:l, backgroundColor:c, borderRadius:2, noLbl:true,
+      data:act.map(i => { const a = m[i] || vacio(); return a.personas ? 100 * ii.reduce((s, k) => s + a.sit[k], 0) / a.personas : 0; }) })) },
+    options:{ indexAxis:'y', maintainAspectRatio:false, plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:c => ` ${c.dataset.label}: ${p1(c.raw)}` } } },
+      scales:{ x:{ stacked:true, max:100, ticks:{ callback:v => v + ' %' }, grid:{ color:'#EEF0F5' } },
+        y:{ stacked:true, grid:{ display:false }, ticks:{ color:c => F.inst === 'all' || act[c.index] === F.inst ? '#37306C' : '#B5B9C6', font:{ weight:'bold' },
+          callback(v){ const t = this.getLabelForValue(v); return t.length > 34 ? t.slice(0, 32) + '…' : t; } } } },
+      onClick:(e, el) => { if (!el.length) return; const i = act[el[0].index]; F.inst = F.inst === i ? 'all' : i; render(); } } });
+  const npc = 100 * nac.con / (nac.personas || 1);
+  const filas = act.map(i => ({ i, a:m[i] || vacio(), np:new Set(B.filter(r => pasa(r, 'inst') && r[4] === i && r[6] > 0 && !FUERA_MAPA.includes(DIC.prov[r[1]])).map(r => r[1])).size }))
+    .sort((x, y) => y.a.personas - x.a.personas);
+  $('ja-t-inst').innerHTML = `<thead><tr><th>Institución</th><th>Provincias</th><th>Habilitados</th><th>% del total</th><th>Con pago</th><th>% con pago</th><th>Monto devengado</th><th>Monto de inversión</th><th>% ejecución</th></tr></thead><tbody>` +
+    filas.map(({ i, a, np }) => `<tr data-i="${i}" class="${F.inst !== 'all' && F.inst !== i ? 'off' : ''} ${F.inst === i ? 'sel' : ''}"><td>${DIC.inst[i]}</td><td>${np}</td><td>${nf(a.personas)}</td><td>${pc(a.personas, nac.personas)}</td>
+      <td>${nf(a.con)}</td><td><span class="ja-semaf" style="background:${100 * a.con / (a.personas || 1) >= npc ? C.verde : '#E0A21B'}"></span>${pc(a.con, a.personas)}</td><td>${usdM(a.monto)}</td><td>${usdM(a.inv)}</td><td>${p1(ejec(a))}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><td>Total</td><td></td><td>${nf(nac.personas)}</td><td>100,0 %</td><td>${nf(nac.con)}</td><td>${pc(nac.con, nac.personas)}</td><td>${usdM(nac.monto)}</td><td>${usdM(nac.inv)}</td><td>${p1(ejec(nac))}</td></tr></tfoot>`;
+  $('ja-t-inst').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { const i = +tr.dataset.i; F.inst = F.inst === i ? 'all' : i; render(); });
+  renderHeatmap();
+}
+function renderHeatmap(){
+  const act = instEnEd(), cel = {};
+  B.forEach(r => { if (r[0] !== F.ed || !(F.sx === 'all' || r[2] === F.sx) || !(F.nac === 'all' || r[3] === F.nac)) return; suma(cel[r[1] + '|' + r[4]] ||= vacio(), r); });
+  const val = a => HM === 'n' ? a.personas : HM === 'pc' ? 100 * a.con / (a.personas || 1) : ejec(a);
+  const vs = Object.values(cel).filter(a => a.personas).map(val), mx = Math.max(...vs, 1), mn = HM === 'n' ? 0 : Math.min(...vs) - 2;
+  const color = v => { const t = Math.max(0, (v - mn) / ((mx - mn) || 1)); return HM === 'n' ? _ecmapInterpola('#F1EFFA', C.azul, Math.sqrt(t)) : _ecmapInterpola('#FBE7C2', HM === 'pc' ? C.verde : '#1F6FB2', t); };
+  const provs = [...new Set(Object.keys(cel).map(k => +k.split('|')[0]))]
+    .map(i => [i, act.reduce((s, j) => s + ((cel[i + '|' + j] || {}).personas || 0), 0)]).sort((x, y) => y[1] - x[1]);
+  const totInst = act.map(j => provs.reduce((s, [i]) => s + ((cel[i + '|' + j] || {}).personas || 0), 0));
+  $('ja-hm').innerHTML = `<thead><tr><th></th>${act.map(j => `<th class="${F.inst === j ? 'selc' : ''}" title="${DIC.inst[j]}">${DIC.inst[j]}</th>`).join('')}<th>Total</th></tr></thead><tbody>` +
+    provs.map(([i, t]) => `<tr class="${F.p === i ? 'selr' : ''}"><th data-p="${i}">${DIC.prov[i]}</th>${act.map(j => { const a = cel[i + '|' + j]; if (!a || !a.personas) return '<td class="na">–</td>';
+      const v = val(a), k = (v - mn) / ((mx - mn) || 1), oscuro = HM === 'n' ? k > .35 : k > .55;
+      return `<td data-p="${i}" data-i="${j}" class="${F.p === i && F.inst === j ? 'sel' : ''}" style="background:${color(v)};color:${oscuro ? '#fff' : '#37306C'}" title="${DIC.prov[i]} · ${DIC.inst[j]}: ${nf(a.personas)} habilitados · ${pc(a.con, a.personas)} con pago · ejecución ${p1(ejec(a))}">${HM === 'n' ? nf(v) : p1(v)}</td>`; }).join('')}
+      <th style="text-align:right">${nf(t)}</th></tr>`).join('') +
+    `</tbody><tfoot><tr><th>Total</th>${totInst.map(t => `<td>${nf(t)}</td>`).join('')}<td>${nf(totInst.reduce((x, y) => x + y, 0))}</td></tr></tfoot>`;
+  $('ja-hm').querySelectorAll('td[data-i]').forEach(td => td.onclick = () => { const p = +td.dataset.p, i = +td.dataset.i;
+    if (F.p === p && F.inst === i){ F.p = 'all'; F.inst = 'all'; } else { F.p = p; F.inst = i; } render(); });
+  $('ja-hm').querySelectorAll('tbody th[data-p]').forEach(th => th.onclick = () => { const p = +th.dataset.p; F.p = F.p === p ? 'all' : p; render(); });
+}
+
+/* ---------- tabulado provincial ---------- */
+const COLS = [['#', null], ['Provincia', 'prov'], ['Instituciones', 'ninst'], ['Habilitados', 'personas'], ['Sin pago generado', 'sin'], ['Con pago acreditado', 'con'],
+              ['% con pago', 'pctc'], ['Pagos acreditados', 'pagos'], ['Monto devengado (USD)', 'monto'], ['Monto de inversión (USD)', 'inv'], ['% ejecución', 'ej']];
+function renderTabla(){
+  const pp = porDim(1, 'p'), q = $('ja-buscar').value.trim().toLowerCase(), S = hasS[F.ed];
+  const ip = {}; B.forEach(r => { if (pasa(r, 'p') && r[6] > 0) (ip[r[1]] ||= new Set()).add(r[4]); });
+  let filas = Object.keys(pp).map(Number).map(i => ({ i, prov:DIC.prov[i], ...pp[i], ninst:(ip[i] || new Set()).size, pctc:100 * pp[i].con / (pp[i].personas || 1), ej:ejec(pp[i]) }))
+    .filter(f => f.personas && (!q || f.prov.toLowerCase().includes(q)));
+  filas.sort((x, y) => { const k = SORT.k, v = typeof x[k] === 'string' ? x[k].localeCompare(y[k]) : x[k] - y[k]; return SORT.asc ? v : -v; });
+  const mx = Math.max(...filas.map(f => f.personas), 1), nac = agrega('p'), npc = 100 * nac.con / (nac.personas || 1);
+  const tb = $('ja-tp');
+  tb.tHead.innerHTML = '<tr>' + COLS.map(([l, k]) => `<th ${k ? `data-k="${k}"` : ''} class="${SORT.k === k ? 's' + (SORT.asc ? ' asc' : '') : ''}">${l}</th>`).join('') + '</tr>';
+  tb.tBodies[0].innerHTML = filas.map((f, k) => `<tr data-i="${f.i}" class="${F.p === f.i ? 'sel' : ''}"><td>${k + 1}</td><td>${f.prov}</td><td>${f.ninst}</td>
+    <td>${nf(f.personas)}<span class="ja-mini"><i style="width:${100 * f.personas / mx}%"></i></span></td><td>${S ? nf(f.sin) : '—'}</td><td>${nf(f.con)}</td>
+    <td><span class="ja-semaf" style="background:${f.pctc >= npc ? C.verde : '#E0A21B'}"></span>${p1(f.pctc)}</td><td>${nf(f.pagos)}</td><td>${usd2(f.monto)}</td><td>${usd2(f.inv)}</td><td>${p1(f.ej)}</td></tr>`).join('');
+  tb.tFoot.innerHTML = `<tr><td></td><td>TOTAL NACIONAL</td><td>${instEnEd().length}</td><td>${nf(nac.personas)}</td><td>${S ? nf(nac.sin) : '—'}</td><td>${nf(nac.con)}</td>
+    <td>${pc(nac.con, nac.personas)}</td><td>${nf(nac.pagos)}</td><td>${usd2(nac.monto)}</td><td>${usd2(nac.inv)}</td><td>${p1(ejec(nac))}</td></tr>`;
+  tb.tHead.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; SORT = { k, asc:SORT.k === k ? !SORT.asc : k === 'prov' }; renderTabla(); });
+  tb.tBodies[0].querySelectorAll('tr').forEach(tr => tr.onclick = () => { const i = +tr.dataset.i; F.p = F.p === i ? 'all' : i; render(); });
+}
+
+/* ---------- render general ---------- */
+function render(){
+  marcaSeg('ja-f-ed', F.ed); marcaSeg('ja-f-sx', F.sx);
+  $('ja-f-nac').value = String(F.nac); $('ja-f-inst').value = String(F.inst);
+  const a = agrega();
+  renderActivos(); renderKpis(a); renderMapa(); renderGraficos(a); renderInstituciones(); renderTabla();
+}
+function fechaLarga(iso){ const [y, m, d] = iso.split('-').map(Number); return `${d} de ${MESES[m - 1]} de ${y}`; }
+
+function iniciar(){
+  if (dibujado || !J || $('tab-habilitados').hidden) return;
+  dibujado = true;
+  $('ja-contenido').hidden = false;
+  initFiltros(); render();
+}
+
+fetch(PATH, { cache:'no-cache' })
+  .then(r => { if (!r.ok) throw Error(r.status); return r.json(); })
+  .then(json => {
+    J = json; B = J.t.base; CT = J.t.canton; DIC = J.dic; EDS = J.ediciones;
+    if (!B || !B.length || !EDS || !EDS.length) throw Error('vacío');
+    EDS.forEach((e, i) => {
+      hasS[i] = B.some(r => r[0] === i && r[5] === 0 && r[6] > 0);
+      maxp[i] = Math.max(0, ...B.filter(r => r[0] === i && r[5] >= 2 && r[6] > 0).map(r => r[5] - 1));
+    });
+    F.ed = EDS.length - 1;   // abre en la edición más reciente
+    $('ja-corte').innerHTML = `Información con corte al <b>${fechaLarga(J.fecha_corte)}</b>`;
+    $('ja-ficha-corte').textContent = fechaLarga(J.fecha_corte);
+    iniciar();
+  })
+  .catch(() => {
+    $('ja-error').innerHTML = '<div class="aviso-err"><b>La información de habilitados y pagos no está disponible en este momento.</b></div>';
+  });
+// el mapa y los gráficos se dibujan la primera vez que se abre la pestaña (Leaflet necesita que el contenedor sea visible)
+window.addEventListener('ja-tab', e => { if (e.detail !== 'habilitados') return; if (dibujado && mapa) setTimeout(() => mapa.invalidateSize(), 50); else iniciar(); });
 })();
 </script>
 </body>
