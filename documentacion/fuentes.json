@@ -1,6 +1,6 @@
 {
   "titulo": "Fuentes de información",
-  "actualizado": "2026-11-10",
+  "actualizado": "2026-11-30",
   "modulos": [
     {
       "modulo": "PND · Protección social e inclusión económica (indicadores)",
@@ -306,9 +306,10 @@
         {
           "codigo": "KPI-11",
           "nombre": "Jóvenes en Acción",
-          "periodicidad": "Por periodo",
-          "actualizacion": "Cada vez que inicia una nueva cohorte",
+          "periodicidad": "Con cada carga de la base de habilitados",
+          "actualizacion": "Al ejecutar el proceso de actualización (foto a la fecha de corte)",
           "fuente": [
+            "Base de habilitados del programa Jóvenes en Acción (por edición)",
             "Gerencia del Proyecto Jóvenes en Acción"
           ]
         },
