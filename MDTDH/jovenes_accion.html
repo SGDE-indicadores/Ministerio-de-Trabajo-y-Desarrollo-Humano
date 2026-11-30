@@ -284,11 +284,6 @@
       </div>
     </div>
 
-    <div class="card-b">
-      <div class="h"><div><b id="ja-cant-t">Cantones</b><div class="sub" id="ja-cant-s"></div></div></div>
-      <div class="c"><div class="chart-box" style="height:270px"><canvas id="ja-g-cant" role="img" aria-label="Habilitados por cantón"></canvas></div></div>
-    </div>
-
     <div class="g2">
       <div class="card-b">
         <div class="h"><div><b>Habilitados según número de pagos acreditados</b><div class="sub">Cada barra es una parte de los habilitados; juntas suman el 100 %</div></div></div>
@@ -523,8 +518,6 @@ window.addEventListener('hashchange', () => abrir(location.hash.replace('#', '')
 /* ═════════════ NUEVO · «Habilitados y pagos» (datos/kpis/jovenes_accion/dashboard_data.json) ═════════════
    JSON (lo genera actualizar_dashboard.py):
      t.base   = [ed, prov, sexo, nac, inst, sit, personas, con_pago, pagos, monto, inversion]
-     t.canton = [ed, canton, inst, sit, personas, con_pago, monto, inversion]
-     dic.canton[i] = [prov, id_canton, nombre]
      sit: 0 sin pago generado · 1 pago generado, ninguno acreditado · 2..5 = 1..4 pagos acreditados        */
 (function(){
 'use strict';
@@ -540,7 +533,7 @@ const C = { azul:'#4F449A', amar:'#C99200', lila:'#D2CCEE', verde:'#2E8B57', roj
 const FUERA_MAPA = ['Sin provincia', 'Zonas no delimitadas'];
 const REDUCIDO = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let J, B, CT, DIC, EDS, hasS = [], maxp = [];
+let J, B, DIC, EDS, hasS = [], maxp = [];
 const F = { ed:0, sx:'all', nac:'all', inst:'all', p:'all' };
 let MET = 'personas', SORT = { k:'personas', asc:false }, HM = 'n', mapa = null, dibujado = false;
 const G = {};
@@ -707,25 +700,6 @@ function renderGraficos(a){
   dona('ja-g-sexo', 2, DIC.sexo, [C.amar, C.azul, '#B5B9C6'], 'sx');
   dona('ja-g-nac', 3, DIC.nac, [C.azul, '#9C94CF', '#B5B9C6'], 'nac');
 
-  // cantones de la provincia seleccionada (o las 12 provincias con más habilitados)
-  let et, hab, pct;
-  if (F.p === 'all'){
-    const top = Object.entries(porDim(1, 'p')).filter(([i]) => !FUERA_MAPA.includes(DIC.prov[i])).sort((x, y) => y[1].personas - x[1].personas).slice(0, 12);
-    et = top.map(([i]) => DIC.prov[i]); hab = top.map(([, v]) => v.personas); pct = top.map(([, v]) => 100 * v.con / v.personas);
-    $('ja-cant-t').textContent = 'Provincias con más habilitados'; $('ja-cant-s').textContent = 'Selecciona una provincia en el mapa para ver el detalle por cantón';
-  } else {
-    const m = {}; CT.forEach(r => { if (r[0] !== F.ed || DIC.canton[r[1]][0] !== F.p || (F.inst !== 'all' && r[2] !== F.inst)) return;
-      const x = m[r[1]] ||= { personas:0, con:0 }; x.personas += r[4]; x.con += r[5]; });
-    const top = Object.entries(m).sort((x, y) => y[1].personas - x[1].personas).slice(0, 20);
-    et = top.map(([k]) => DIC.canton[k][2]); hab = top.map(([, v]) => v.personas); pct = top.map(([, v]) => 100 * v.con / v.personas);
-    $('ja-cant-t').textContent = 'Cantones de ' + DIC.prov[F.p];
-    $('ja-cant-s').textContent = 'Habilitados (barras) y porcentaje con pago acreditado (línea)' + (F.sx !== 'all' || F.nac !== 'all' ? ' · este gráfico no se desagrega por sexo ni nacionalidad' : '');
-  }
-  chart('ja-g-cant', { type:'bar', plugins:[lbl], data:{ labels:et, datasets:[
-      { type:'line', label:'% con pago acreditado', data:pct, yAxisID:'y2', borderColor:C.amar, backgroundColor:C.amar, pointRadius:4, tension:.3, noLbl:true },
-      { label:'Habilitados', data:hab, backgroundColor:C.azul, borderRadius:5 }] },
-    options:{ maintainAspectRatio:false, layout:{ padding:{ top:26 } }, plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10 } } },
-      scales:{ y:{ display:false, grace:'14%' }, y2:{ position:'left', min:0, max:100, ticks:{ callback:v => v + ' %' }, grid:{ display:false } }, x:{ grid:{ display:false } } } } });
 }
 
 /* ---------- instituciones ejecutoras ---------- */
@@ -828,7 +802,7 @@ function iniciar(){
 fetch(PATH, { cache:'no-cache' })
   .then(r => { if (!r.ok) throw Error(r.status); return r.json(); })
   .then(json => {
-    J = json; B = J.t.base; CT = J.t.canton; DIC = J.dic; EDS = J.ediciones;
+    J = json; B = J.t.base; DIC = J.dic; EDS = J.ediciones;
     if (!B || !B.length || !EDS || !EDS.length) throw Error('vacío');
     EDS.forEach((e, i) => {
       hasS[i] = B.some(r => r[0] === i && r[5] === 0 && r[6] > 0);
