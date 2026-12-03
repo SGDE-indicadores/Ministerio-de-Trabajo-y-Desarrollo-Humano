@@ -122,7 +122,7 @@ y luego se copia `data/dashboard_data.json` a `datos/kpis/contratos/`.
 
 | Archivo | Contenido |
 |---|---|
-| `jovenes_accion/periodos.csv` | Una fila por período (primero, segundo, tercero y ampliación): estado (`ejecutado`, `en_ejecucion`, `programado`), fechas (AAAA-MM), registros o postulaciones, beneficiarios (`beneficiarios_es_maximo` = TRUE cuando es un «hasta»), número y monto de transferencias, presupuesto, ejecución y su fecha de corte |
+| `jovenes_accion/periodos.csv` | Una fila por período (primero, segundo, tercero y cuarto): estado (`ejecutado`, `en_ejecucion`, `programado`), fechas (AAAA-MM), beneficiarios (`beneficiarios_es_maximo` = TRUE cuando es un «hasta»), número y monto de transferencias, presupuesto (`presupuesto_usd`), presupuesto devengado (`devengado_usd`) y su fecha de corte (`corte_devengado`) |
 
 Lo leen `MDTDH/jovenes_accion.html` y la diapositiva del carrusel de Incentivos Temporales (`MDTDH/kpis.html`).
 Para actualizar la ejecución o agregar un período, se edita solo este archivo.
@@ -143,3 +143,26 @@ Lo leen `MDTDH/combustibles.html` y la diapositiva del carrusel. Para agregar un
 | `migrantes_retornados/bono_migrantes.csv` | Una fila por año: pagos, beneficiarios, monto en USD, valor mensual de la transferencia y número de meses |
 
 Lo leen `MDTDH/migrantes_retornados.html` y la diapositiva del carrusel.
+
+## Jóvenes en Acción · habilitados y pagos (Incentivos Temporales)
+
+Fuente: tablas de habilitados en PostgreSQL `mi101_habilitados_2025`, `mi102_habilitados_2026` y
+`mi103_habilitados_2026_2`. Consultas en `scripts/sql/jovenes_accion_agregados.sql` (solo lectura).
+Cada vez que cambien las tablas:
+
+    python scripts/actualizar_jovenes_accion.py --corte 2026-11-27
+
+(conexión con PGHOST, PGPORT, PGDATABASE, PGUSER y PGPASSWORD, o `--dsn "host=… dbname=… user=…"`).
+Sin acceso a la base desde el equipo del repositorio: correr las 3 consultas del .sql en pgAdmin/DBeaver,
+exportarlas como `provincia.csv`, `canton.csv` y `control.csv` y usar `--desde-csv <carpeta>`.
+
+| Archivo | Qué es |
+|---|---|
+| `jovenes_accion/habilitados_provincia.csv` | Edición × provincia × sexo × nacionalidad × institución × situación de pago: personas, con pago, pagos (total y por pago 1–4), monto acreditado |
+| `jovenes_accion/habilitados_canton.csv` | Edición × provincia × cantón × institución × situación de pago |
+| `jovenes_accion/habilitados_corte.csv` | Resumen por edición y fecha de corte |
+
+- Cada corrida reemplaza los tres archivos (las tablas traen todo lo de cada edición). No contienen cédulas.
+- Si los totales no cuadran con los calculados directo de las tablas, el script no escribe nada.
+- Reporte: `reportes/kpis/validacion_jovenes_accion_AAAA-MM-DD.md`.
+- Nueva edición (p. ej. `mi104_…`): agregar un bloque `UNION ALL` en las tres consultas y la edición en `EDICIONES` del script.
