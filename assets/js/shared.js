@@ -1816,7 +1816,7 @@ const itemLists = {
     eyebrow:'KPIs · Incentivos Temporales', title:'Incentivos Temporales',
     desc:'Selecciona el componente que quieres consultar.',
     items:[
-      { name:'Jóvenes en Acción', href:'jovenes_accion.html', badge:'● Disponible', sub:'Transferencias temporales para jóvenes de 18 a 29 años · beneficiarios, postulaciones, presupuesto y ejecución por período, y ampliación prevista para el cuarto trimestre de 2026' },
+      { name:'Jóvenes en Acción', href:'jovenes_accion.html', badge:'● Disponible', sub:'Transferencias temporales para jóvenes de 18 a 29 años · beneficiarios, presupuesto y presupuesto devengado por período, y cuarto período previsto para el cuarto trimestre de 2026' },
       { name:'Compensación de combustible', href:'combustibles.html', badge:'● Disponible', sub:'Compensación por gasolina Extra y Extra con Etanol y por diésel para el transporte público · monto, beneficiarios y pagos por año, y plazos del mecanismo' },
       { name:'Migrantes retornados', href:'migrantes_retornados.html', badge:'● Disponible', sub:'Transferencia de USD 470 mensuales por tres meses para ecuatorianos retornados de forma forzosa desde los Estados Unidos · beneficiarios, monto, criterios y ruta del beneficiario' }
     ]
