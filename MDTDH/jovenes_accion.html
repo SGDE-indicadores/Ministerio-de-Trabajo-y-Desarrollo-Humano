@@ -343,8 +343,7 @@
         <li><b>Habilitados</b>: personas únicas registradas en la base de habilitados de cada edición. Una persona habilitada en dos ediciones cuenta en ambas.</li>
         <li><b>Con pago acreditado</b>: habilitados con al menos un pago acreditado. <b>Monto devengado</b>: suma de los pagos acreditados.</li>
         <li><b>Monto de inversión</b>: habilitados × monto por beneficiario de la edición (USD 1.200 en las ediciones 2025 y 2026; USD 800 en el cuarto período, edición 2026 · II). <b>% de ejecución</b>: monto devengado / monto de inversión.</li>
-        <li><b>Sin pago generado</b>: habilitados a los que aún no se ha generado ningún pago; solo aplica a la edición 2026 · II.</li>
-        <li>«Pago generado, ninguno acreditado» incluye pagos pendientes, rechazados o reversados.</li>
+        <li>«Sin pago acreditado» incluye a los habilitados que aún no tienen pagos y a quienes tienen pagos pendientes, rechazados o reversados.</li>
         <li>Los habilitados sin provincia registrada se incluyen en los totales y en la tabla, pero no en el mapa.</li>
       </ul>
     </div>
@@ -535,7 +534,7 @@ window.addEventListener('hashchange', () => abrir(location.hash.replace('#', '')
 /* ═════════════ NUEVO · «Habilitados y pagos» (datos/kpis/jovenes_accion/dashboard_data.json) ═════════════
    JSON (lo genera actualizar_dashboard.py):
      t.base   = [ed, prov, sexo, nac, inst, sit, personas, con_pago, pagos, monto, inversion]
-     sit: 0 sin pago generado · 1 pago generado, ninguno acreditado · 2..5 = 1..4 pagos acreditados        */
+     sit: 0 y 1 = sin pago acreditado (la página los muestra juntos) · 2..5 = 1..4 pagos acreditados        */
 (function(){
 'use strict';
 const PATH = '../datos/kpis/jovenes_accion/dashboard_data.json';
@@ -550,14 +549,14 @@ const C = { azul:'#4F449A', amar:'#C99200', lila:'#D2CCEE', verde:'#2E8B57', roj
 const FUERA_MAPA = ['Sin provincia', 'Zonas no delimitadas'];
 const REDUCIDO = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let J, B, DIC, EDS, hasS = [], maxp = [];
+let J, B, DIC, EDS, maxp = [];
 const F = { ed:0, sx:'all', nac:'all', inst:'all', p:'all' };
 let MET = 'personas', SORT = { k:'personas', asc:false }, HM = 'n', mapa = null, dibujado = false;
 const G = {};
 
 /* ---------- agregación ---------- */
-const vacio = () => ({ personas:0, con:0, sin:0, pagos:0, monto:0, inv:0, sit:[0,0,0,0,0,0] });
-function suma(a, r){ a.personas += r[6]; a.con += r[7]; a.pagos += r[8]; a.monto += r[9]; a.inv += r[10]; a.sit[r[5]] += r[6]; if (r[5] === 0) a.sin += r[6]; return a; }
+const vacio = () => ({ personas:0, con:0, pagos:0, monto:0, inv:0, sit:[0,0,0,0,0,0] });
+function suma(a, r){ a.personas += r[6]; a.con += r[7]; a.pagos += r[8]; a.monto += r[9]; a.inv += r[10]; a.sit[r[5]] += r[6]; return a; }
 function pasa(r, skip, ed){
   return r[0] === (ed == null ? F.ed : ed) && (skip === 'sx' || F.sx === 'all' || r[2] === F.sx) && (skip === 'nac' || F.nac === 'all' || r[3] === F.nac)
       && (skip === 'inst' || F.inst === 'all' || r[4] === F.inst) && (skip === 'p' || F.p === 'all' || r[1] === F.p);
@@ -584,7 +583,6 @@ function seg(id, opts, key, extra){
 function marcaSeg(id, val){ $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', String(b.dataset.v) === String(val))); }
 function initFiltros(){
   seg('ja-f-ed', EDS.map((e, i) => [i, e.nombre]), 'ed', () => {
-    if (!hasS[F.ed] && MET === 'sin') MET = 'personas';
     if (F.inst !== 'all' && !instEnEd().includes(F.inst)) F.inst = 'all';
   });
   $('ja-f-inst').innerHTML = '<option value="all">Todas</option>' + DIC.inst.map((n, i) => `<option value="${i}">${n}</option>`).join('');
@@ -632,11 +630,10 @@ const METRICAS = {
   personas:{ l:'Habilitados', v:a => a.personas, f:nf, c:C.azul },
   pctcon:  { l:'% con pago', v:a => a.personas ? 100 * a.con / a.personas : 0, f:p1, c:C.verde, rel:true },
   monto:   { l:'Monto devengado', v:a => a.monto, f:usdM, c:C.amar },
-  ejec:    { l:'% de ejecución', v:ejec, f:p1, c:'#1F6FB2', rel:true },
-  sin:     { l:'Sin pago generado', v:a => a.sin, f:nf, c:C.rojo }
+  ejec:    { l:'% de ejecución', v:ejec, f:p1, c:'#1F6FB2', rel:true }
 };
 function renderMapa(){
-  $('ja-f-met').innerHTML = Object.entries(METRICAS).map(([k, m]) => `<button type="button" data-v="${k}" ${k === 'sin' && !hasS[F.ed] ? 'disabled' : ''}>${m.l}</button>`).join('');
+  $('ja-f-met').innerHTML = Object.entries(METRICAS).map(([k, m]) => `<button type="button" data-v="${k}">${m.l}</button>`).join('');
   $('ja-f-met').querySelectorAll('button').forEach(b => b.onclick = () => { MET = b.dataset.v; render(); });
   marcaSeg('ja-f-met', MET);
   const M = METRICAS[MET], pp = porDim(1, 'p');
@@ -682,12 +679,14 @@ function chart(id, cfg){
   cfg.options.animation = REDUCIDO ? false : cfg.options.animation;
   return G[id] = new Chart($(id), cfg);
 }
-const SITCOL = ['#F3C4C7', C.lila, '#9C94CF', C.azul, '#37306C', C.amar];
+// Situación de pago que muestra la página: «sin pago acreditado» reúne las categorías 0 y 1 del JSON
+const SITUACIONES = [['Sin pago acreditado', [0, 1], '#D2CCEE'], ['1 pago acreditado', [2], '#9C94CF'], ['2 pagos acreditados', [3], '#4F449A'],
+                     ['3 pagos acreditados', [4], '#37306C'], ['4 pagos acreditados', [5], '#C99200']];
 
 function renderGraficos(a){
   // habilitados según número de pagos acreditados
-  const idx = [0, 1, 2, 3, 4, 5].filter(i => (i > 0 || hasS[F.ed]) && (i < 2 || i - 1 <= maxp[F.ed]));
-  chart('ja-g-dist', { type:'bar', plugins:[lbl], data:{ labels:idx.map(i => DIC.sit[i]), datasets:[{ data:idx.map(i => a.sit[i]), backgroundColor:idx.map(i => SITCOL[i]), borderRadius:5 }] },
+  const cats = SITUACIONES.filter(([, ii]) => ii[0] < 2 || ii[0] - 1 <= maxp[F.ed]);
+  chart('ja-g-dist', { type:'bar', plugins:[lbl], data:{ labels:cats.map(([l]) => l), datasets:[{ data:cats.map(([, ii]) => ii.reduce((s, k) => s + a.sit[k], 0)), backgroundColor:cats.map(([, , c]) => c), borderRadius:5 }] },
     options:{ maintainAspectRatio:false, layout:{ padding:{ top:20 } }, plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:c => ` ${nf(c.raw)} habilitados · ${pc(c.raw, a.personas)}` } } },
       scales:{ y:{ display:false, grace:'14%' }, x:{ grid:{ display:false }, ticks:{ autoSkip:false, maxRotation:0, callback(v){ const t = this.getLabelForValue(v); return t.length > 18 ? t.split(', ') : t; } } } } } });
 
@@ -723,8 +722,7 @@ function renderInstituciones(){
   const act = instEnEd(), m = porDim(4, 'inst'), nac = agrega('inst');
   $('ja-inst-chip').textContent = act.length + (act.length === 1 ? ' institución' : ' instituciones') + ' en ' + EDS[F.ed].nombre;
   [...$('ja-f-inst').options].forEach(o => { if (o.value !== 'all') o.disabled = !act.includes(+o.value); });
-  const grupos = [['Sin pago generado', [0], SITCOL[0]], ['Pago generado, ninguno acreditado', [1], SITCOL[1]], ['1–2 pagos', [2, 3], SITCOL[2]], ['3 pagos', [4], SITCOL[3]], ['4 pagos', [5], SITCOL[5]]]
-    .filter(([, ii]) => ii.some(i => (i > 0 || hasS[F.ed]) && (i < 2 || i - 1 <= maxp[F.ed])));
+  const grupos = SITUACIONES.filter(([, ii]) => ii[0] < 2 || ii[0] - 1 <= maxp[F.ed]);
   $('ja-inst-ley').innerHTML = grupos.map(([l, , c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
   $('ja-inst-box').style.height = Math.max(180, 46 * act.length + 40) + 'px';
   chart('ja-g-inst', { type:'bar', data:{ labels:act.map(i => DIC.inst[i]), datasets:grupos.map(([l, ii, c]) => ({ label:l, backgroundColor:c, borderRadius:2, noLbl:true,
@@ -765,10 +763,10 @@ function renderHeatmap(){
 }
 
 /* ---------- tabulado provincial ---------- */
-const COLS = [['#', null], ['Provincia', 'prov'], ['Instituciones', 'ninst'], ['Habilitados', 'personas'], ['Sin pago generado', 'sin'], ['Con pago acreditado', 'con'],
+const COLS = [['#', null], ['Provincia', 'prov'], ['Instituciones', 'ninst'], ['Habilitados', 'personas'], ['Con pago acreditado', 'con'],
               ['% con pago', 'pctc'], ['Pagos acreditados', 'pagos'], ['Monto devengado (USD)', 'monto'], ['Monto de inversión (USD)', 'inv'], ['% ejecución', 'ej']];
 function renderTabla(){
-  const pp = porDim(1, 'p'), q = $('ja-buscar').value.trim().toLowerCase(), S = hasS[F.ed];
+  const pp = porDim(1, 'p'), q = $('ja-buscar').value.trim().toLowerCase();
   const ip = {}; B.forEach(r => { if (pasa(r, 'p') && r[6] > 0) (ip[r[1]] ||= new Set()).add(r[4]); });
   let filas = Object.keys(pp).map(Number).map(i => ({ i, prov:DIC.prov[i], ...pp[i], ninst:(ip[i] || new Set()).size, pctc:100 * pp[i].con / (pp[i].personas || 1), ej:ejec(pp[i]) }))
     .filter(f => f.personas && (!q || f.prov.toLowerCase().includes(q)));
@@ -777,9 +775,9 @@ function renderTabla(){
   const tb = $('ja-tp');
   tb.tHead.innerHTML = '<tr>' + COLS.map(([l, k]) => `<th ${k ? `data-k="${k}"` : ''} class="${SORT.k === k ? 's' + (SORT.asc ? ' asc' : '') : ''}">${l}</th>`).join('') + '</tr>';
   tb.tBodies[0].innerHTML = filas.map((f, k) => `<tr data-i="${f.i}" class="${F.p === f.i ? 'sel' : ''}"><td>${k + 1}</td><td>${f.prov}</td><td>${f.ninst}</td>
-    <td>${nf(f.personas)}<span class="ja-mini"><i style="width:${100 * f.personas / mx}%"></i></span></td><td>${S ? nf(f.sin) : '—'}</td><td>${nf(f.con)}</td>
+    <td>${nf(f.personas)}<span class="ja-mini"><i style="width:${100 * f.personas / mx}%"></i></span></td><td>${nf(f.con)}</td>
     <td><span class="ja-semaf" style="background:${f.pctc >= npc ? C.verde : '#E0A21B'}"></span>${p1(f.pctc)}</td><td>${nf(f.pagos)}</td><td>${usd2(f.monto)}</td><td>${usd2(f.inv)}</td><td>${p1(f.ej)}</td></tr>`).join('');
-  tb.tFoot.innerHTML = `<tr><td></td><td>TOTAL NACIONAL</td><td>${instEnEd().length}</td><td>${nf(nac.personas)}</td><td>${S ? nf(nac.sin) : '—'}</td><td>${nf(nac.con)}</td>
+  tb.tFoot.innerHTML = `<tr><td></td><td>TOTAL NACIONAL</td><td>${instEnEd().length}</td><td>${nf(nac.personas)}</td><td>${nf(nac.con)}</td>
     <td>${pc(nac.con, nac.personas)}</td><td>${nf(nac.pagos)}</td><td>${usd2(nac.monto)}</td><td>${usd2(nac.inv)}</td><td>${p1(ejec(nac))}</td></tr>`;
   tb.tHead.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; SORT = { k, asc:SORT.k === k ? !SORT.asc : k === 'prov' }; renderTabla(); });
   tb.tBodies[0].querySelectorAll('tr').forEach(tr => tr.onclick = () => { const i = +tr.dataset.i; F.p = F.p === i ? 'all' : i; render(); });
@@ -821,7 +819,6 @@ fetch(PATH, { cache:'no-cache' })
     J = json; B = J.t.base; DIC = J.dic; EDS = J.ediciones;
     if (!B || !B.length || !EDS || !EDS.length) throw Error('vacío');
     EDS.forEach((e, i) => {
-      hasS[i] = B.some(r => r[0] === i && r[5] === 0 && r[6] > 0);
       maxp[i] = Math.max(0, ...B.filter(r => r[0] === i && r[5] >= 2 && r[6] > 0).map(r => r[5] - 1));
     });
     F.ed = EDS.length - 1;   // abre en la edición más reciente
