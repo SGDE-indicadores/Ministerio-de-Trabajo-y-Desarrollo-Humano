@@ -479,7 +479,7 @@ function renderAreaInfografia(areaKey){
   if(areaKey === 'kpis-incentivos' && /Jóvenes en Acción/.test(item.kicker) && !item._jaCargado){
     item._jaCargado = true;
     fetchCSV('../datos/kpis/jovenes_accion/periodos.csv').then(rows => {
-      const P = rows.map(r => ({ periodo:r.periodo, etiqueta:r.etiqueta, estado:r.estado, b:Number(r.beneficiarios) || 0, reg:Number(r.registrados) || 0 }));
+      const P = rows.map(r => ({ periodo:r.periodo, etiqueta:r.etiqueta, estado:r.estado, b:Number(r.beneficiarios) || 0, pres:Number(r.presupuesto_usd) || 0, dev:Number(r.devengado_usd) || 0 }));
       const impl = P.filter(p => p.estado !== 'programado'), amp = P.find(p => p.estado === 'programado');
       const tot = impl.reduce((s, p) => s + p.b, 0);
       Object.assign(item, {
@@ -487,11 +487,13 @@ function renderAreaInfografia(areaKey){
         headline: tot.toLocaleString('es-EC'),
         headlineSuffix: `beneficiarios acumulados en ${impl.length} períodos implementados`,
         trendDir: amp ? 'up' : undefined,
-        trendText: amp ? `Ampliación prevista: hasta ${amp.b.toLocaleString('es-EC')} jóvenes (${amp.etiqueta})` : '',
+        trendText: amp ? `${amp.periodo} previsto: hasta ${amp.b.toLocaleString('es-EC')} jóvenes (${amp.etiqueta})` : '',
         impact: 'Mecanismo dirigido a jóvenes de 18 a 29 años, orientado al fortalecimiento de capacidades y participación, mediante transferencias monetarias temporales vinculadas al cumplimiento de actividades.',
         serie: impl.map(p => ({ y:`${p.periodo.replace(' período', '')} ${p.etiqueta}`, v:p.b })),
         serieReal:true, serieTitulo:'Beneficiarios por período', serieNota:'Jóvenes atendidos o habilitados en cada convocatoria.',
-        tabulado: [['Período', 'Postulaciones / registros', 'Beneficiarios']].concat(P.filter(p => p.reg).map(p => [`${p.periodo} (${p.etiqueta})`, p.reg.toLocaleString('es-EC'), p.b.toLocaleString('es-EC')]))
+        tabulado: [['Período', 'Beneficiarios', 'Presupuesto', 'Presupuesto devengado']].concat(P.map(p => [`${p.periodo} (${p.etiqueta})`, (p.estado === 'programado' ? 'hasta ' : '') + p.b.toLocaleString('es-EC'),
+          p.pres ? 'USD ' + (p.pres / 1e6).toLocaleString('es-EC', { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' M' : '–',
+          p.dev ? 'USD ' + (p.dev / 1e6).toLocaleString('es-EC', { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' M' : '–']))
       });
       renderAreaInfografia(areaKey);
     }).catch(() => {});

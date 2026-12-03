@@ -77,7 +77,10 @@
   .bloque p{margin:0;font-size:13px;line-height:1.6;color:var(--texto)}
   ul.notas{margin:0;padding:14px 18px 14px 34px;font-size:12.5px;line-height:1.65;color:var(--texto)}
   .aviso-err{background:#FDECEA;border:1px solid #F3A8AC;color:#C4262E;border-radius:8px;padding:12px 16px;margin:14px 0}
-  @media(max-width:900px){.k-grid,.det-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}.k .v{font-size:22px}}
+  .k-grid.k5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .k .barra{margin-top:7px}
+  @media(max-width:1200px){.k-grid.k5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:900px){.k-grid,.k-grid.k5,.det-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}.k .v{font-size:22px}}
   @media(max-width:560px){.tl{grid-template-columns:1fr 1fr;row-gap:14px}.tl::before{display:none}}
   @media(prefers-reduced-motion:reduce){.tl-p.en_ejecucion .tl-dot::after,.det{animation:none}.barra div,.cob div{transition:none}}
 
@@ -98,7 +101,11 @@
   .ja-activos{display:flex;gap:6px;flex-wrap:wrap;min-height:26px;margin:0 0 10px;align-items:center;font-size:12px;color:var(--subtexto)}
   .ja-pill{background:var(--amarillo-l);border:1px solid var(--amarillo);color:#6B4E00;border-radius:14px;padding:3px 10px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit}
   .ja-pill::after{content:" ✕";font-weight:400}
-  .ja-k .k.off{opacity:.45}
+  .ja-k{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .ja-k .k{grid-column:span 3}
+  .ja-k .k.w4{grid-column:span 4}
+  @media(max-width:900px){.ja-k .k,.ja-k .k.w4{grid-column:span 6}}
+  @media(max-width:520px){.ja-k .k,.ja-k .k.w4{grid-column:span 12}}
   .ja-k .k .v{font-size:24px}
   .ja-k .bar{height:6px;background:var(--gris-bd);border-radius:3px;margin-top:7px;overflow:hidden}
   .ja-k .bar div{height:100%;background:var(--amarillo-d);width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
@@ -193,7 +200,7 @@
 <div id="tab-resumen" class="ja-panel" role="tabpanel">
 <div id="error"></div>
 <div id="contenido" hidden>
-  <div class="k-grid" id="kpis"></div>
+  <div class="k-grid k5" id="kpis"></div>
 
   <div class="card-b">
     <div class="h"><div><b>Períodos del programa</b><div class="sub">Haz clic en un período para ver su detalle</div></div>
@@ -203,19 +210,19 @@
 
   <div class="g2">
     <div class="card-b">
-      <div class="h"><div><b>Beneficiarios por período</b><div class="sub">La ampliación es una meta («hasta»), no un dato ejecutado</div></div></div>
+      <div class="h"><div><b>Beneficiarios por período</b><div class="sub">El cuarto período es una meta («hasta»), no un dato ejecutado</div></div></div>
       <div class="c"><div class="chart-box"><canvas id="g-benef" role="img" aria-label="Beneficiarios por período"></canvas></div></div>
     </div>
     <div class="card-b">
-      <div class="h"><div><b>Postulaciones frente a beneficiarios</b><div class="sub">Demanda registrada y jóvenes atendidos o habilitados</div></div></div>
-      <div class="c"><div class="leyenda"><span><i style="background:#D2CCEE"></i>Postulaciones / registros</span><span><i style="background:var(--ejec)"></i>Beneficiarios</span></div>
-        <div class="chart-box" style="height:240px"><canvas id="g-demanda" role="img" aria-label="Postulaciones frente a beneficiarios"></canvas></div>
-        <div class="nota" id="nota-demanda"></div></div>
+      <div class="h"><div><b>Presupuesto y presupuesto devengado por período</b><div class="sub">Monto asignado a cada período y lo efectivamente devengado a la fecha de corte</div></div></div>
+      <div class="c"><div class="leyenda"><span><i style="background:#D2CCEE"></i>Presupuesto</span><span><i style="background:var(--ejec)"></i>Presupuesto devengado</span></div>
+        <div class="chart-box" style="height:240px"><canvas id="g-devengado" role="img" aria-label="Presupuesto y presupuesto devengado por período"></canvas></div>
+        <div class="nota" id="nota-devengado"></div></div>
     </div>
   </div>
 
   <div class="card-b">
-    <div class="h"><div><b>Cobertura prevista en 2026</b><div class="sub">Habilitados del tercer período más la ampliación del cuarto trimestre</div></div></div>
+    <div class="h"><div><b>Cobertura prevista en 2026</b><div class="sub">Habilitados del tercer período más los previstos en el cuarto período</div></div></div>
     <div class="c"><div class="cob" id="cob"></div><div class="cob-pie" id="cob-pie"></div></div>
   </div>
 
@@ -230,7 +237,7 @@
       </div>
     </div>
     <div class="card-b">
-      <div class="h"><div><b>Requisitos de elegibilidad</b><div class="sub">Ampliación · según la actualización técnica del proyecto</div></div></div>
+      <div class="h"><div><b>Requisitos de elegibilidad</b><div class="sub">Cuarto período · según la actualización técnica del proyecto</div></div></div>
       <div class="c"><ul class="lista">
         <li>Ser ecuatoriano/a y tener entre 18 y 29 años 11 meses al momento del registro.</li>
         <li>Realizar el registro dentro del período y canal institucional habilitado para la convocatoria.</li>
@@ -335,7 +342,7 @@
       <ul class="notas">
         <li><b>Habilitados</b>: personas únicas registradas en la base de habilitados de cada edición. Una persona habilitada en dos ediciones cuenta en ambas.</li>
         <li><b>Con pago acreditado</b>: habilitados con al menos un pago acreditado. <b>Monto devengado</b>: suma de los pagos acreditados.</li>
-        <li><b>Monto de inversión</b>: habilitados × monto por beneficiario de la edición (USD 1.200 en las ediciones 2025 y 2026; USD 800 en la ampliación 2026 · II). <b>% de ejecución</b>: monto devengado / monto de inversión.</li>
+        <li><b>Monto de inversión</b>: habilitados × monto por beneficiario de la edición (USD 1.200 en las ediciones 2025 y 2026; USD 800 en el cuarto período, edición 2026 · II). <b>% de ejecución</b>: monto devengado / monto de inversión.</li>
         <li><b>Sin pago generado</b>: habilitados a los que aún no se ha generado ningún pago; solo aplica a la edición 2026 · II.</li>
         <li>«Pago generado, ninguno acreditado» incluye pagos pendientes, rechazados o reversados.</li>
         <li>Los habilitados sin provincia registrada se incluyen en los totales y en la tabla, pero no en el mapa.</li>
@@ -382,20 +389,22 @@ function kpis(){
   const tot = impl.reduce((s, p) => s + p.beneficiarios, 0);
   const actual = P.find(p => p.estado === 'en_ejecucion') || impl[impl.length - 1];
   const amp = P.find(p => p.estado === 'programado');
+  const conDev = P.filter(p => p.devengado), devTot = conDev.reduce((s, p) => s + p.devengado, 0);
   $('kpis').innerHTML = `
     <div class="k dest"><div class="l">Beneficiarios acumulados</div><div class="v" id="k1">0</div><div class="s">${impl.length} períodos implementados</div></div>
-    <div class="k"><div class="l">${actual.periodo} · habilitados</div><div class="v" id="k2">0</div><div class="s">${actual.registrados ? `de ${fmt(actual.registrados)} registrados (${pct(actual.beneficiarios, actual.registrados)})` : ''}</div></div>
-    <div class="k"><div class="l">${actual.periodo} · ejecución</div><div class="v">${actual.ejecucion ? musd(actual.ejecucion) : '–'}</div><div class="s">${actual.ejecucion && actual.presupuesto ? `${pct(actual.ejecucion, actual.presupuesto)} de ${musd(actual.presupuesto)} · a ${mes(actual.corte)}` : ''}</div></div>
-    <div class="k"><div class="l">Ampliación prevista</div><div class="v">${amp ? 'hasta ' + corto(amp.beneficiarios) : '–'}</div><div class="s">${amp ? `jóvenes adicionales · inversión de ${musd(amp.presupuesto)}` : ''}</div></div>`;
+    <div class="k"><div class="l">${actual.periodo} · habilitados</div><div class="v" id="k2">0</div><div class="s">período en ejecución</div></div>
+    <div class="k dest"><div class="l">Presupuesto devengado acumulado</div><div class="v">${devTot ? musd(devTot) : '–'}</div><div class="s">${conDev.map(p => p.periodo.replace(' período', '')).join(' y ').toLowerCase()} ${conDev.length > 1 ? 'períodos' : 'período'} · a ${mes(conDev.map(p => p.corte).sort().pop() || '')}</div></div>
+    <div class="k"><div class="l">${actual.periodo} · presupuesto devengado</div><div class="v">${actual.devengado ? musd(actual.devengado) : '–'}</div><div class="s">${actual.devengado && actual.presupuesto ? `${pct(actual.devengado, actual.presupuesto)} de ${musd(actual.presupuesto)} · a ${mes(actual.corte)}` : 'sin presupuesto devengado reportado'}</div>${actual.devengado && actual.presupuesto ? `<div class="barra"><div data-w="${(100 * actual.devengado / actual.presupuesto).toFixed(1)}"></div></div>` : ''}</div>
+    <div class="k"><div class="l">Cuarto período previsto</div><div class="v">${amp ? 'hasta ' + corto(amp.beneficiarios) : '–'}</div><div class="s">${amp ? `jóvenes adicionales · inversión de ${musd(amp.presupuesto)}` : ''}</div></div>`;
   contar($('k1'), tot, fmt); contar($('k2'), actual.beneficiarios, fmt);
   $('interpretacion').innerHTML = `Los ${impl.length} períodos implementados acumulan <b>${fmt(tot)}</b> beneficiarios.` +
-    (amp ? ` Para ${amp.etiqueta.replace('4.º', 'el cuarto')} se prevé una ampliación de hasta <b>${fmt(amp.beneficiarios)}</b> jóvenes adicionales.` : '');
+    (amp ? ` Para ${amp.etiqueta.replace('4.º', 'el cuarto')} se prevé el ${amp.periodo.toLowerCase()}, con hasta <b>${fmt(amp.beneficiarios)}</b> jóvenes adicionales.` : '');
 }
 
 function timeline(){
   $('tl').innerHTML = P.map((p, i) => `
     <button class="tl-p ${p.estado}${p === sel ? ' sel' : ''}" type="button" data-i="${i}" aria-pressed="${p === sel}">
-      <div class="tl-dot">${p.estado === 'programado' ? '+' : p.orden}</div>
+      <div class="tl-dot">${p.orden}</div>
       <div class="tl-n">${p.periodo}</div>
       <div class="tl-f">${p.etiqueta}</div>
       <div class="tl-b">${p.max ? 'hasta ' : ''}${fmt(p.beneficiarios)}</div>
@@ -409,11 +418,11 @@ function detalle(){
     : p.fin ? `${mes(p.inicio)} – ${mes(p.fin)}` : `Registro en ${mes(p.inicio)}`;
   const porJoven = p.transferencias && p.monto ? p.transferencias * p.monto : 0;
   const items = [
-    p.registrados ? ['Postulaciones / registros', fmt(p.registrados), ''] : null,
-    ['Beneficiarios', (p.max ? 'hasta ' : '') + fmt(p.beneficiarios), p.registrados ? pct(p.beneficiarios, p.registrados) + ' de los registros' : (p.estado === 'programado' ? 'jóvenes adicionales' : '')],
+    ['Beneficiarios', (p.max ? 'hasta ' : '') + fmt(p.beneficiarios), p.estado === 'programado' ? 'jóvenes adicionales' : ''],
     porJoven ? ['Transferencias', `${p.transferencias} × ${usd(p.monto)}`, `${usd(porJoven)} por joven`] : null,
     p.presupuesto ? [p.estado === 'programado' ? 'Inversión prevista' : 'Presupuesto', musd(p.presupuesto), ''] : null,
-    p.ejecucion ? ['Ejecución', musd(p.ejecucion), p.presupuesto ? `${pct(p.ejecucion, p.presupuesto)} del presupuesto · a ${mes(p.corte)}` : `acumulada a ${mes(p.corte)}`, p.presupuesto ? p.ejecucion / p.presupuesto : null] : null
+    p.devengado ? ['Presupuesto devengado', musd(p.devengado), p.presupuesto ? `${pct(p.devengado, p.presupuesto)} del presupuesto · a ${mes(p.corte)}` : `acumulado a ${mes(p.corte)}`, p.presupuesto ? p.devengado / p.presupuesto : null]
+      : (p.presupuesto && p.estado !== 'programado' ? ['Presupuesto devengado', '–', 'sin presupuesto devengado reportado'] : null)
   ].filter(Boolean);
   $('detalle').innerHTML = `<div class="det">
     <div class="det-h"><b>${p.periodo} · ${p.etiqueta}</b><span class="badge ${p.estado}">${ESTADO[p.estado]}</span><span style="font-size:12px;color:var(--subtexto)">${fechas}</span></div>
@@ -432,16 +441,24 @@ function graficos(){
         label: c => ` ${P[c.dataIndex].max ? 'Hasta ' : ''}${fmt(c.raw)} jóvenes · ${ESTADO[P[c.dataIndex].estado].toLowerCase()}` } } },
       scales:{ y:{ beginAtZero:true, grid:{ color:'#EEF1F6' }, ticks:{ callback:corto, color:'#6B7A90' } }, x:{ grid:{ display:false }, ticks:{ color:'#33415C' } } } } });
 
-  const D = P.filter(p => p.registrados);
-  new Chart($('g-demanda'), { type:'bar',
-    data:{ labels:D.map(p => [p.periodo, p.etiqueta]), datasets:[
-      { label:'Postulaciones / registros', data:D.map(p => p.registrados), backgroundColor:'#D2CCEE', borderRadius:4, maxBarThickness:46 },
-      { label:'Beneficiarios', data:D.map(p => p.beneficiarios), backgroundColor:'#4F449A', borderRadius:4, maxBarThickness:46 }] },
+  // Presupuesto frente a presupuesto devengado por período
+  new Chart($('g-devengado'), { type:'bar',
+    data:{ labels:P.map(p => [p.periodo, p.etiqueta]), datasets:[
+      { label:'Presupuesto', data:P.map(p => p.presupuesto || null), backgroundColor:'#D2CCEE',
+        borderColor:P.map(p => p.estado === 'programado' ? '#8E84C8' : '#D2CCEE'), borderWidth:P.map(p => p.estado === 'programado' ? 1.5 : 0), borderRadius:4, maxBarThickness:46 },
+      { label:'Presupuesto devengado', data:P.map(p => p.devengado || null), backgroundColor:P.map(p => COLOR[p.estado]), borderRadius:4, maxBarThickness:46 }] },
     options:{ responsive:true, maintainAspectRatio:false, animation: REDUCIDO ? false : { duration:900 },
-      plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: c => ` ${c.dataset.label}: ${fmt(c.raw)}`,
-        footer: it => `Cobertura de la demanda: ${pct(D[it[0].dataIndex].beneficiarios, D[it[0].dataIndex].registrados)}` } } },
-      scales:{ y:{ beginAtZero:true, grid:{ color:'#EEF1F6' }, ticks:{ callback:corto, color:'#6B7A90' } }, x:{ grid:{ display:false }, ticks:{ color:'#33415C' } } } } });
-  $('nota-demanda').innerHTML = D.map(p => `${p.periodo}: <b>${pct(p.beneficiarios, p.registrados)}</b> de las postulaciones o registros fue atendido o habilitado.`).join('<br>');
+      plugins:{ legend:{ display:false }, tooltip:{ callbacks:{
+        title: it => P[it[0].dataIndex].periodo + ' · ' + P[it[0].dataIndex].etiqueta,
+        label: c => ` ${P[c.dataIndex].estado === 'programado' && c.datasetIndex === 0 ? 'Inversión prevista' : c.dataset.label}: ${musd(c.raw)}`,
+        footer: it => { const p = P[it[0].dataIndex]; return p.devengado && p.presupuesto ? `Devengado: ${pct(p.devengado, p.presupuesto)} del presupuesto` : ''; } } } },
+      scales:{ y:{ beginAtZero:true, grid:{ color:'#EEF1F6' }, ticks:{ callback:v => (v / 1e6).toLocaleString('es-EC') + ' M', color:'#6B7A90' } }, x:{ grid:{ display:false }, ticks:{ color:'#33415C' } } } } });
+  $('nota-devengado').innerHTML = P.map(p => {
+    if (p.devengado && p.presupuesto) return `${p.periodo}: <b>${musd(p.devengado)}</b> devengados, <b>${pct(p.devengado, p.presupuesto)}</b> del presupuesto de ${musd(p.presupuesto)} (a ${mes(p.corte)}).`;
+    if (p.devengado) return `${p.periodo}: <b>${musd(p.devengado)}</b> devengados, acumulado a ${mes(p.corte)}.`;
+    if (p.estado === 'programado') return `${p.periodo}: inversión prevista de <b>${musd(p.presupuesto)}</b>; aún sin presupuesto devengado.`;
+    return p.presupuesto ? `${p.periodo}: presupuesto de <b>${musd(p.presupuesto)}</b>; sin presupuesto devengado reportado.` : '';
+  }).filter(Boolean).join('<br>');
 }
 
 function cobertura(){
@@ -449,7 +466,7 @@ function cobertura(){
   if (!a || !b) { $('cob').parentElement.parentElement.hidden = true; return; }
   const t = a.beneficiarios + b.beneficiarios;
   $('cob').innerHTML = `<div class="a" data-w="${100 * a.beneficiarios / t}">${fmt(a.beneficiarios)}</div><div class="b" data-w="${100 * b.beneficiarios / t}">hasta ${fmt(b.beneficiarios)}</div>`;
-  $('cob-pie').innerHTML = `<span><b>${fmt(a.beneficiarios)}</b> habilitados en el ${a.periodo.toLowerCase()}</span><span>+ hasta <b>${fmt(b.beneficiarios)}</b> en la ampliación</span><span>= hasta <b>${fmt(t)}</b> jóvenes en 2026</span>`;
+  $('cob-pie').innerHTML = `<span><b>${fmt(a.beneficiarios)}</b> habilitados en el ${a.periodo.toLowerCase()}</span><span>+ hasta <b>${fmt(b.beneficiarios)}</b> en el ${b.periodo.toLowerCase()}</span><span>= hasta <b>${fmt(t)}</b> jóvenes en 2026</span>`;
   const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ document.querySelectorAll('#cob div').forEach(d => d.style.width = d.dataset.w + '%'); obs.disconnect(); } }), { threshold:.3 });
   obs.observe($('cob'));
 }
@@ -460,10 +477,10 @@ function textos(){
   const amp = P.find(p => p.estado === 'programado');
   $('notas').innerHTML = [
     'Los beneficiarios del primer al tercer período corresponden a jóvenes atendidos o habilitados en cada convocatoria.',
-    'La ejecución del primer período es la acumulada hasta agosto de 2025; la del tercer período es la reportada a septiembre de 2026.',
-    'El segundo período no tiene ejecución reportada; se muestra su presupuesto.',
-    amp ? `La ampliación (${MESES[+amp.inicio.slice(5) - 1]} y ${mes(amp.fin)}) es una programación institucional, sujeta a la implementación operativa y normativa correspondiente; sus cifras son máximas («hasta»).` : '',
-    'La cobertura 2026 suma los habilitados del tercer período y el máximo previsto de la ampliación.'
+    'El presupuesto devengado del primer período es el acumulado hasta agosto de 2025; el del tercer período es el reportado a septiembre de 2026.',
+    'El segundo período no tiene presupuesto devengado reportado; se muestra su presupuesto.',
+    amp ? `El ${amp.periodo.toLowerCase()} (${MESES[+amp.inicio.slice(5) - 1]} y ${mes(amp.fin)}) es una programación institucional, sujeta a la implementación operativa y normativa correspondiente; sus cifras son máximas («hasta»).` : '',
+    'La cobertura 2026 suma los habilitados del tercer período y el máximo previsto del cuarto período.'
   ].filter(Boolean).map(t => `<li>${t}</li>`).join('');
 }
 
@@ -471,9 +488,9 @@ fetch(PATH, { cache:'no-cache' })
   .then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.text(); })
   .then(txt => {
     P = parseCSV(txt.replace(/^﻿/, '')).map(r => ({ orden:+r.orden, periodo:r.periodo, etiqueta:r.etiqueta, estado:r.estado,
-      inicio:r.inicio, fin:r.fin, registrados:+r.registrados || 0, beneficiarios:+r.beneficiarios || 0, max:/^true$/i.test(r.beneficiarios_es_maximo),
+      inicio:r.inicio, fin:r.fin, beneficiarios:+r.beneficiarios || 0, max:/^true$/i.test(r.beneficiarios_es_maximo),
       transferencias:+r.transferencias || 0, monto:+r.monto_transferencia_usd || 0, presupuesto:+r.presupuesto_usd || 0,
-      ejecucion:+r.ejecucion_usd || 0, corte:r.corte_ejecucion, nota:r.nota })).sort((a, b) => a.orden - b.orden);
+      devengado:+r.devengado_usd || 0, corte:r.corte_devengado, nota:r.nota })).sort((a, b) => a.orden - b.orden);
     if (!P.length) throw Error('sin períodos');
     sel = P.find(p => p.estado === 'en_ejecucion') || P[P.length - 1];
     $('contenido').hidden = false;
@@ -593,16 +610,15 @@ function renderKpis(a){
   const ant = F.ed > 0 ? agrega(null, F.ed - 1) : null;
   const dl = (v, vp) => { if (!ant || !vp) return ''; const d = 100 * (v - vp) / vp;
     return ` <span style="font-weight:700;color:${d >= 0 ? '#1E7B4A' : '#C4262E'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toLocaleString('es-EC', { maximumFractionDigits:0 })} %</span>`; };
-  const S = hasS[F.ed];
+  // 7 indicadores: fila 1 = personas y pagos (4); fila 2 = montos (3, más anchos)
   const defs = [
     ['Habilitados', a.personas, nf, 'personas únicas' + dl(a.personas, ant && ant.personas), 'dest'],
     ['Con pago acreditado', a.con, nf, pc(a.con, a.personas) + ' de los habilitados', '', 100 * a.con / (a.personas || 1)],
-    ['Sin pago generado', S ? a.sin : 0, v => S ? nf(v) : '—', S ? pc(a.sin, a.personas) + ' de los habilitados' : 'no aplica en esta edición', S ? '' : 'off'],
     ['Pagos acreditados', a.pagos, nf, (a.con ? a.pagos / a.con : 0).toLocaleString('es-EC', { maximumFractionDigits:2 }) + ' pagos por usuario'],
-    ['Monto devengado', a.monto, usdM, 'pagos acreditados' + dl(a.monto, ant && ant.monto)],
-    ['Monto de inversión', a.inv, usdM, `habilitados × USD ${nf(EDS[F.ed].monto_por_beneficiario)}`],
-    ['% de ejecución', ejec(a), p1, 'monto devengado / inversión', 'dest', ejec(a)],
-    ['Promedio por usuario', a.con ? a.monto / a.con : 0, v => 'USD ' + nf(v), 'monto devengado / usuarios con pago']
+    ['Promedio por usuario', a.con ? a.monto / a.con : 0, v => 'USD ' + nf(v), 'monto devengado / usuarios con pago'],
+    ['Monto devengado', a.monto, usdM, 'pagos acreditados' + dl(a.monto, ant && ant.monto), 'w4'],
+    ['Monto de inversión', a.inv, usdM, `habilitados × USD ${nf(EDS[F.ed].monto_por_beneficiario)}`, 'w4'],
+    ['% de ejecución', ejec(a), p1, 'monto devengado / inversión', 'dest w4', ejec(a)]
   ];
   if (!$('ja-kpis').children.length)
     $('ja-kpis').innerHTML = defs.map((d, i) => `<div class="k" id="ja-k${i}"><div class="l"></div><div class="v"></div><div class="s"></div>${d[5] != null ? '<div class="bar"><div></div></div>' : ''}</div>`).join('');
@@ -684,7 +700,7 @@ function renderGraficos(a){
       onClick:(e, el) => { if (!el.length) return; F.ed = el[0].index; if (F.inst !== 'all' && !instEnEd().includes(F.inst)) F.inst = 'all'; render(); } } });
   const T = ed.reduce((s, x) => ({ personas:s.personas + x.personas, monto:s.monto + x.monto, inv:s.inv + x.inv }), { personas:0, monto:0, inv:0 });
   $('ja-t-inv').innerHTML = `<thead><tr><th>Edición</th><th>Beneficiarios</th><th>Monto devengado</th><th>Monto de inversión</th><th>% ejecución</th></tr></thead><tbody>` +
-    EDS.map((e, i) => `<tr data-i="${i}" class="${i === F.ed ? 'sel' : ''}"><td>${e.codigo}</td><td>${nf(ed[i].personas)}</td><td>${usd2(ed[i].monto)}</td><td>${usd2(ed[i].inv)}</td><td>${p1(ejec(ed[i]))}</td></tr>`).join('') +
+    EDS.map((e, i) => `<tr data-i="${i}" class="${i === F.ed ? 'sel' : ''}"><td>${e.codigo.replace(/\s*\(ampliaci[oó]n\)/i, ' (cuarto período)')}</td><td>${nf(ed[i].personas)}</td><td>${usd2(ed[i].monto)}</td><td>${usd2(ed[i].inv)}</td><td>${p1(ejec(ed[i]))}</td></tr>`).join('') +
     `</tbody><tfoot><tr><td>Total ${EDS.length} programas</td><td>${nf(T.personas)}</td><td>${usd2(T.monto)}</td><td>${usd2(T.inv)}</td><td>${p1(ejec(T))}</td></tr></tfoot>`;
   $('ja-t-inv').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { F.ed = +tr.dataset.i; if (F.inst !== 'all' && !instEnEd().includes(F.inst)) F.inst = 'all'; render(); });
 
