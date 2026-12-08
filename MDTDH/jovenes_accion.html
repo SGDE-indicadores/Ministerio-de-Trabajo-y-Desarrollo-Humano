@@ -109,6 +109,16 @@
   .ja-k .k .v{font-size:24px}
   .ja-k .bar{height:6px;background:var(--gris-bd);border-radius:3px;margin-top:7px;overflow:hidden}
   .ja-k .bar div{height:100%;background:var(--amarillo-d);width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+  .ja-siluetas{display:flex;justify-content:center;align-items:stretch;flex-wrap:wrap;padding:8px 0}
+  .ja-silueta{flex:1;min-width:170px;text-align:center;padding:6px 18px;background:none;border:0;border-radius:10px;font:inherit;cursor:pointer;transition:opacity .2s,background .2s}
+  .ja-silueta + .ja-silueta{border-left:1px solid var(--gris-bd);border-radius:0}
+  .ja-silueta:hover,.ja-silueta.on{background:var(--azul-pale)}
+  .ja-silueta.off{opacity:.4}
+  .ja-silueta img{width:84px;height:84px;object-fit:contain;display:block;margin:0 auto}
+  .ja-silueta .val{font-size:30px;font-weight:700;line-height:1;margin-top:10px;font-variant-numeric:tabular-nums}
+  .ja-silueta .lab{font-size:13px;font-weight:700;color:var(--texto);margin-top:4px}
+  .ja-silueta .ja-det{font-size:12px;color:var(--subtexto);margin-top:6px;line-height:1.55}
+  .ja-sx-nd{flex-basis:100%;text-align:center;font-size:12px;color:var(--subtexto);margin-top:6px}
   .ja-chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;background:var(--azul-pale);color:var(--azul)}
   /* mapa */
   .ja-mapa-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}
@@ -187,7 +197,6 @@
   <div class="hero-eyebrow">KPIs · Incentivos Temporales · Jóvenes en Acción</div>
   <h1>Jóvenes en Acción</h1>
   <p>Mecanismo dirigido a jóvenes de 18 a 29 años, orientado al fortalecimiento de capacidades y participación, mediante transferencias monetarias temporales vinculadas al cumplimiento de actividades.</p>
-  <p id="interpretacion" style="margin-top:6px"></p>
 </div>
 
 <!-- NUEVO · pestañas -->
@@ -322,8 +331,8 @@
 
     <div class="g2">
       <div class="card-b">
-        <div class="h"><div><b>Habilitados por sexo</b><div class="sub">Clic en un segmento para filtrar</div></div></div>
-        <div class="c"><div class="chart-box" style="height:230px"><canvas id="ja-g-sexo" role="img" aria-label="Habilitados por sexo"></canvas></div></div>
+        <div class="h"><div><b>Habilitados por sexo</b><div class="sub">Clic en una figura para filtrar</div></div></div>
+        <div class="c"><div class="ja-siluetas" id="ja-siluetas"></div></div>
       </div>
       <div class="card-b">
         <div class="h"><div><b>Habilitados por nacionalidad</b><div class="sub">Clic en un segmento para filtrar</div></div></div>
@@ -396,8 +405,6 @@ function kpis(){
     <div class="k"><div class="l">${actual.periodo} · presupuesto devengado</div><div class="v">${actual.devengado ? musd(actual.devengado) : '–'}</div><div class="s">${actual.devengado && actual.presupuesto ? `${pct(actual.devengado, actual.presupuesto)} de ${musd(actual.presupuesto)} · a ${mes(actual.corte)}` : 'sin presupuesto devengado reportado'}</div>${actual.devengado && actual.presupuesto ? `<div class="barra"><div data-w="${(100 * actual.devengado / actual.presupuesto).toFixed(1)}"></div></div>` : ''}</div>
     <div class="k"><div class="l">Cuarto período previsto</div><div class="v">${amp ? 'hasta ' + corto(amp.beneficiarios) : '–'}</div><div class="s">${amp ? `jóvenes adicionales · inversión de ${musd(amp.presupuesto)}` : ''}</div></div>`;
   contar($('k1'), tot, fmt); contar($('k2'), actual.beneficiarios, fmt);
-  $('interpretacion').innerHTML = `Los ${impl.length} períodos implementados acumulan <b>${fmt(tot)}</b> beneficiarios.` +
-    (amp ? ` Para ${amp.etiqueta.replace('4.º', 'el cuarto')} se prevé el ${amp.periodo.toLowerCase()}, con hasta <b>${fmt(amp.beneficiarios)}</b> jóvenes adicionales.` : '');
 }
 
 function timeline(){
@@ -680,6 +687,8 @@ function chart(id, cfg){
   return G[id] = new Chart($(id), cfg);
 }
 // Situación de pago que muestra la página: «sin pago acreditado» reúne las categorías 0 y 1 del JSON
+// sexo: [índice en el JSON, etiqueta, color, imagen] — 0 = Mujer, 1 = Hombre (mismos colores que kpi_jubilados / kpi_contratos)
+const SEXO = [[1, 'Hombres', '#1A5FA8', 'hombre.png'], [0, 'Mujeres', '#C0395A', 'mujer.png']];
 const SITUACIONES = [['Sin pago acreditado', [0, 1], '#D2CCEE'], ['1 pago acreditado', [2], '#9C94CF'], ['2 pagos acreditados', [3], '#4F449A'],
                      ['3 pagos acreditados', [4], '#37306C'], ['4 pagos acreditados', [5], '#C99200']];
 
@@ -712,7 +721,16 @@ function renderGraficos(a){
       options:{ maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10 } }, tooltip:{ callbacks:{ label:c => ` ${nf(c.raw)} habilitados` } } },
         onClick:(e, el) => { if (!el.length) return; const i = ks[el[0].index]; F[key] = F[key] === i ? 'all' : i; render(); } } });
   };
-  dona('ja-g-sexo', 2, DIC.sexo, [C.amar, C.azul, '#B5B9C6'], 'sx');
+  // habilitados por sexo: siluetas de hombre y mujer (mismas imágenes y colores que las otras páginas de KPIs)
+  const ms = porDim(2, 'sx'), tsx = Object.values(ms).reduce((x, y) => x + y.personas, 0);
+  $('ja-siluetas').innerHTML = SEXO.map(([i, lab, col, img]) => {
+    const v = ms[i]; if (!v || !v.personas) return '';
+    const off = F.sx !== 'all' && F.sx !== i;
+    return `<button type="button" class="ja-silueta${off ? ' off' : ''}${F.sx === i ? ' on' : ''}" data-i="${i}" aria-pressed="${F.sx === i}">
+      <img src="../imagenes/${img}" alt="${lab}"><div class="val" style="color:${col}">${nf(v.personas)}</div><div class="lab">${lab}</div>
+      <div class="ja-det">${pc(v.personas, tsx)} de los habilitados<br>${pc(v.con, v.personas)} con pago acreditado</div></button>`; }).join('') +
+    (ms[2] && ms[2].personas ? `<div class="ja-sx-nd">Sin dato de sexo: ${nf(ms[2].personas)}</div>` : '');
+  $('ja-siluetas').querySelectorAll('.ja-silueta').forEach(b => b.onclick = () => { const i = +b.dataset.i; F.sx = F.sx === i ? 'all' : i; render(); });
   dona('ja-g-nac', 3, DIC.nac, [C.azul, '#9C94CF', '#B5B9C6'], 'nac');
 
 }
