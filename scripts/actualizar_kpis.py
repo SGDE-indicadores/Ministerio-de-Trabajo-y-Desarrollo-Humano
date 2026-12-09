@@ -8,6 +8,11 @@ Seguimiento_Mensual) hacia los CSV que lee el portal.
 
     python scripts/actualizar_kpis.py --archivo "Seguimiento_KPI_septiembre_2026.xlsx" --area pueblos
 
+    # Formato por indicador de una dirección (hojas Ficha_Indicador y Seguimiento_Mensual, con todo el
+    # histórico), p. ej. KPI-2026-01_Convenios_Dir_Desarrollo_Pueblos_Nacionalidades.xlsx: el KPI se reconoce
+    # por el nombre del indicador en el catálogo publicado (la dirección puede numerarlo distinto):
+    python scripts/actualizar_kpis.py --archivo "KPI-2026-01_Convenios_Dir_Desarrollo_Pueblos_Nacionalidades.xlsx" --area pueblos
+
     # Indicadores en porcentaje que llegan como hoja de cálculo del mes (numerador / denominador),
     # p. ej. KPI_Septiembre_2026_PRPJRD.xlsx -> se indica a qué KPI del catálogo corresponde:
     python scripts/actualizar_kpis.py --archivo "KPI_Septiembre_2026_PRPJRD.xlsx" --area pueblos --kpi KPI-2026-01
@@ -192,8 +197,62 @@ def leer_calculo(ruta, id_kpi):
              "elaborado": "", "revisado": "", "fecha_elaboracion": "", "version": 1, "fecha_actualizacion": ""}]
 
 
-def leer_excel(ruta):
+def norm_txt(v):
+    import unicodedata
+    s = unicodedata.normalize("NFKD", str(v or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def leer_ficha(wb, cat_pub, H):
+    """Formato por indicador (hojas Ficha_Indicador + Seguimiento_Mensual). Devuelve (catálogo, seguimiento).
+    El ID del KPI se toma del catálogo publicado buscando el mismo nombre de indicador, porque la dirección
+    lo numera por su cuenta. Las filas con Vigente = «No» (versiones corregidas) no se cargan."""
+    F = wb["Ficha_Indicador"]
+    ficha = {}
+    for fila in F.iter_rows(values_only=True):
+        celdas = [c for c in fila if c not in (None, "")]
+        if len(celdas) >= 2:
+            ficha[norm_txt(celdas[0])] = celdas[1]
+    g = lambda *k: next((v for kk, v in ficha.items() for x in k if kk.startswith(x)), None)
+    nombre = g("indicador")
+    por_nombre = {norm_txt(c.get("indicador")): c["id_kpi"] for c in cat_pub}
+    idk = por_nombre.get(norm_txt(nombre))
+    id_dir = str(g("id kpi") or "").strip()
+    if not idk:
+        sys.exit(f"El indicador del archivo no está en el catálogo publicado: «{nombre}». Agréguelo primero a catalogo.csv.")
+    if id_dir and id_dir != idk:
+        H("INFO", "K13", idk, f"El archivo numera el indicador como {id_dir}; se publica como {idk} (mismo nombre en el catálogo).")
+    anio = next((re.search(r"(\d{4})", k).group(1) for k in ficha if k.startswith("meta anual") and re.search(r"\d{4}", k)), "")
+    lb = g("linea base")
+    cat = [{"id_kpi": idk, "institucion": g("institucion"), "indicador": nombre, "periodicidad": g("periodicidad"),
+            "unidad": g("unidad de medida"), "linea_base": lb, "meta_anual": num(g("meta anual")), "anio_meta": anio,
+            "responsable": g("unidad responsable"), "formula": g("formula"), "fuente": g("fuente")}]
+    S = wb["Seguimiento_Mensual"]
+    hs = encabezados(S)
+    seg = []
+    for r in range(3, S.max_row + 1):
+        gs = lambda *k: S.cell(r, col(hs, *k)).value if col(hs, *k) else None
+        if not str(gs("id_kpi") or "").strip() and gs("período de reporte", "periodo de reporte") in (None, ""):
+            continue
+        vig = norm_txt(gs("vigente"))
+        if vig.startswith("no"):
+            H("INFO", "K14", f"{idk} · fila {r}", "Fila con Vigente = «No» (versión reemplazada): no se carga.")
+            continue
+        seg.append({"fila": r, "id_kpi": idk, "periodo": periodo(gs("período de reporte", "periodo de reporte")),
+                    "periodo_raw": gs("período de reporte", "periodo de reporte"),
+                    "meta_programada": num(gs("meta programada")), "meta_alcanzada": num(gs("meta alcanzada")),
+                    "estado": str(gs("estado del indicador") or "").strip(), "logros": str(gs("logros") or "").strip(),
+                    "alertas": str(gs("retrasos") or "").strip(), "medios_verificacion": str(gs("medios de verificación", "medios de verificacion") or "").strip(),
+                    "enlace": str(gs("enlace") or "").strip(), "detalle_casos": str(gs("detalle de casos") or "").strip(),
+                    "elaborado": gs("elaborado por"), "revisado": gs("revisado"), "fecha_elaboracion": fecha(gs("fecha de elaboración", "fecha de elaboracion")),
+                    "version": num(gs("n° de versión", "nº de versión", "n° de version")) or 1, "fecha_actualizacion": fecha(gs("fecha de última", "fecha de ultima"))})
+    return cat, seg
+
+
+def leer_excel(ruta, cat_pub=(), H=None):
     wb = openpyxl.load_workbook(ruta, data_only=True)
+    if "Catálogo_KPIs" not in wb.sheetnames and "Ficha_Indicador" in wb.sheetnames:
+        return leer_ficha(wb, cat_pub, H)
     C, S = wb["Catálogo_KPIs"], wb["Seguimiento_Mensual"]
     hc = encabezados(C)
     anio_meta = ""
@@ -250,7 +309,7 @@ def main():
             sys.exit(f"{args.kpi} no existe en datos/kpis/{args.area}/catalogo.csv: agréguelo primero al catálogo.")
         cat, seg_xls = [], leer_calculo(args.archivo, args.kpi)
     else:
-        cat, seg_xls = leer_excel(args.archivo)
+        cat, seg_xls = leer_excel(args.archivo, cat_pub, H)
     # Catálogo = el publicado, actualizado con lo que trae el Excel (los KPI que no vienen se conservan)
     ids = {c["id_kpi"]: {**c, "meta_anual": num(c.get("meta_anual"))} for c in cat_pub}
     for c in cat:
@@ -378,7 +437,7 @@ def main():
                      "meta_pct": str(round(num(u["avance_anual_pct"]) or 0)), "meta_label": f"de la meta anual {c['anio_meta']}",
                      "tabulado_encabezado_categoria": f"Corte {per_txt(u['periodo'])}", "tabulado_encabezado_valor": "Valor",
                      "impacto_texto": c["resultado_esperado"], "es_dato_real": "TRUE",
-                     "nota": f"Dato real: formato de seguimiento de KPI ({os.path.basename(args.archivo)})."})
+                     "nota": ""})
         tab = [("Meta programada del mes", u["meta_programada"]), ("Meta alcanzada del mes", u["meta_alcanzada"]),
                ("Cumplimiento del mes", (u["cumplimiento_mensual_pct"].replace(".", ",") + " %") if u["cumplimiento_mensual_pct"] else "No aplica"),
                ("Avance acumulado", f"{u['avance_acumulado']} de {fnum(c['meta_anual'])}")]
