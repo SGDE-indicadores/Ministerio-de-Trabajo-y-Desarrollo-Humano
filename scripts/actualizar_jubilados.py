@@ -27,7 +27,8 @@ textos del portal dicen «1 de enero – 18 de septiembre de 2026» en lugar de 
 
 Catálogo de régimen laboral según el «Diccionario de datos · Gestión de Compensación Jubilar
 2023-2026»: Código del Trabajo, LOEI (Ley Orgánica de Educación Intercultural), LOSEP (Ley
-Orgánica del Servicio Público) y LOSE (Ley Orgánica de Servicio Exterior).
+Orgánica del Servicio Público), LOSE (Ley Orgánica de Servicio Exterior) y LOCS (Ley Orgánica de
+Carrera Sanitaria, desde 2026).
 
 Uso:
   python scripts/actualizar_jubilados.py --archivo "C:/jubilados/GESTION_POR_GENERO_PROVINCIA_REGIMEN.xlsx" --corte 2026-09-18
@@ -52,7 +53,7 @@ PROVINCIAS = [("01", "Azuay"), ("02", "Bolívar"), ("03", "Cañar"), ("04", "Car
               ("16", "Pastaza"), ("17", "Pichincha"), ("18", "Tungurahua"), ("19", "Zamora Chinchipe"),
               ("20", "Galápagos"), ("21", "Sucumbíos"), ("22", "Orellana"), ("23", "Santo Domingo de los Tsáchilas"),
               ("24", "Santa Elena"), ("90", "Zonas no delimitadas")]
-REGIMENES = {"CODIGO DEL TRABAJO": "Código del Trabajo", "LOEI": "LOEI", "LOSEP": "LOSEP", "LOSE": "LOSE"}
+REGIMENES = {"CODIGO DEL TRABAJO": "Código del Trabajo", "LOEI": "LOEI", "LOSEP": "LOSEP", "LOSE": "LOSE", "LOCS": "LOCS"}
 SEXOS = {"FEMENINO": "Mujeres", "MUJER": "Mujeres", "MASCULINO": "Hombres", "HOMBRE": "Hombres"}
 CAMPOS = ["anio", "mes_inicio", "mes_fin", "parcial", "dimension", "categoria", "codigo", "expedientes", "monto_usd"]
 
