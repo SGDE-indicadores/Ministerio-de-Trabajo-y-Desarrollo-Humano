@@ -90,35 +90,35 @@ anio,mes_inicio,mes_fin,parcial,dimension,categoria,codigo,expedientes,monto_usd
 2025,1,12,FALSE,provincia,Orellana,22,21,989660.20
 2025,1,12,FALSE,provincia,Santo Domingo de los Tsáchilas,23,94,4759036.04
 2025,1,12,FALSE,provincia,Santa Elena,24,61,2845771.00
-2026,1,11,TRUE,total,Total,,4796,234031371.89
-2026,1,11,TRUE,sexo,Mujeres,,2661,129688973.41
-2026,1,11,TRUE,sexo,Hombres,,2135,104342398.48
+2026,1,11,TRUE,total,Total,,5012,242599646.89
+2026,1,11,TRUE,sexo,Mujeres,,2812,135639713.41
+2026,1,11,TRUE,sexo,Hombres,,2200,106959933.48
 2026,1,11,TRUE,regimen,Código del Trabajo,,1106,60179197.72
-2026,1,11,TRUE,regimen,LOEI,,2769,130682906.67
-2026,1,11,TRUE,regimen,LOSEP,,876,41383337.50
-2026,1,11,TRUE,regimen,LOSE,,7,359752.50
+2026,1,11,TRUE,regimen,LOEI,,2963,138293611.67
+2026,1,11,TRUE,regimen,LOSEP,,897,42306097.50
+2026,1,11,TRUE,regimen,LOSE,,8,394562.50
 2026,1,11,TRUE,regimen,LOCS,,38,1426177.50
-2026,1,11,TRUE,provincia,Azuay,01,171,8373382.74
-2026,1,11,TRUE,provincia,Bolívar,02,105,5498889.29
-2026,1,11,TRUE,provincia,Cañar,03,93,4682363.86
-2026,1,11,TRUE,provincia,Carchi,04,81,4146636.63
-2026,1,11,TRUE,provincia,Cotopaxi,05,147,7873236.66
-2026,1,11,TRUE,provincia,Chimborazo,06,225,11261019.75
-2026,1,11,TRUE,provincia,El Oro,07,298,14976663.50
-2026,1,11,TRUE,provincia,Esmeraldas,08,247,12019557.67
-2026,1,11,TRUE,provincia,Guayas,09,750,34328813.37
-2026,1,11,TRUE,provincia,Imbabura,10,165,8410132.27
-2026,1,11,TRUE,provincia,Loja,11,274,13842461.94
-2026,1,11,TRUE,provincia,Los Ríos,12,227,10673726.35
-2026,1,11,TRUE,provincia,Manabí,13,474,22922771.31
-2026,1,11,TRUE,provincia,Morona Santiago,14,66,3456408.12
+2026,1,11,TRUE,provincia,Azuay,01,180,8751277.74
+2026,1,11,TRUE,provincia,Bolívar,02,112,5828256.79
+2026,1,11,TRUE,provincia,Cañar,03,96,4815998.86
+2026,1,11,TRUE,provincia,Carchi,04,83,4218616.63
+2026,1,11,TRUE,provincia,Cotopaxi,05,150,7999496.66
+2026,1,11,TRUE,provincia,Chimborazo,06,235,11624312.25
+2026,1,11,TRUE,provincia,El Oro,07,314,15567106.00
+2026,1,11,TRUE,provincia,Esmeraldas,08,260,12587875.17
+2026,1,11,TRUE,provincia,Guayas,09,804,36306788.37
+2026,1,11,TRUE,provincia,Imbabura,10,169,8592442.27
+2026,1,11,TRUE,provincia,Loja,11,284,14240859.44
+2026,1,11,TRUE,provincia,Los Ríos,12,239,11188501.35
+2026,1,11,TRUE,provincia,Manabí,13,493,23681363.81
+2026,1,11,TRUE,provincia,Morona Santiago,14,70,3639308.12
 2026,1,11,TRUE,provincia,Napo,15,55,2799392.12
 2026,1,11,TRUE,provincia,Pastaza,16,51,2572041.50
-2026,1,11,TRUE,provincia,Pichincha,17,900,43262762.35
-2026,1,11,TRUE,provincia,Tungurahua,18,162,8056988.96
-2026,1,11,TRUE,provincia,Zamora Chinchipe,19,55,2929884.49
+2026,1,11,TRUE,provincia,Pichincha,17,931,44484357.35
+2026,1,11,TRUE,provincia,Tungurahua,18,164,8129263.96
+2026,1,11,TRUE,provincia,Zamora Chinchipe,19,58,3070599.49
 2026,1,11,TRUE,provincia,Galápagos,20,20,962857.30
-2026,1,11,TRUE,provincia,Sucumbíos,21,52,2492726.43
-2026,1,11,TRUE,provincia,Orellana,22,25,1171814.23
-2026,1,11,TRUE,provincia,Santo Domingo de los Tsáchilas,23,104,4947353.25
-2026,1,11,TRUE,provincia,Santa Elena,24,49,2369487.80
+2026,1,11,TRUE,provincia,Sucumbíos,21,55,2606006.43
+2026,1,11,TRUE,provincia,Orellana,22,28,1296304.23
+2026,1,11,TRUE,provincia,Santo Domingo de los Tsáchilas,23,110,5172143.25
+2026,1,11,TRUE,provincia,Santa Elena,24,51,2464477.80
