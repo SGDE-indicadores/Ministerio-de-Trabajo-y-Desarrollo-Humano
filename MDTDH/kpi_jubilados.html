@@ -16,7 +16,7 @@
      Colores: gama del portal (azul/morado MTDH + dorado); sexo con los colores y siluetas ya usados en el PND. */
   :root{
     --hombre:#1A5FA8; --mujer:#C0395A;
-    --r1:#4F449A; --r2:#C99200; --r3:#8C7BE8; --r4:#B3478F;
+    --r1:#4F449A; --r2:#C99200; --r3:#8C7BE8; --r4:#B3478F; --r5:#2A8C82;
     --parcial:#B8B2E3;
   }
   .toggle-bar{margin-top:4px}
@@ -197,14 +197,15 @@
   const MESC = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const C = { azul: '#4F449A', parcial: css('--parcial'), hombre: css('--hombre'), mujer: css('--mujer'),
-              reg: { 'Código del Trabajo': css('--r1'), 'LOEI': css('--r2'), 'LOSEP': css('--r3'), 'LOSE': css('--r4') } };
-  const ORD_REG = ['Código del Trabajo', 'LOEI', 'LOSEP', 'LOSE'];
+              reg: { 'Código del Trabajo': css('--r1'), 'LOEI': css('--r2'), 'LOSEP': css('--r3'), 'LOSE': css('--r4'), 'LOCS': css('--r5') } };
+  const ORD_REG = ['Código del Trabajo', 'LOEI', 'LOSEP', 'LOCS', 'LOSE'];
   // Catálogo de régimen laboral (Diccionario de datos · Gestión de Compensación Jubilar 2023-2026)
   const REG = {
     'Código del Trabajo': ['Código del Trabajo', 'Régimen de los trabajadores (obreros) del sector público con relación de dependencia regida por el Código del Trabajo.'],
     'LOEI': ['Ley Orgánica de Educación Intercultural', 'Régimen de los docentes del magisterio fiscal.'],
     'LOSEP': ['Ley Orgánica del Servicio Público', 'Régimen de los servidores públicos administrativos.'],
-    'LOSE': ['Ley Orgánica de Servicio Exterior', 'Régimen del personal del servicio exterior: Ministerio de Relaciones Exteriores y Movilidad Humana, embajadas y consulados del Ecuador.']
+    'LOSE': ['Ley Orgánica de Servicio Exterior', 'Régimen del personal del servicio exterior: Ministerio de Relaciones Exteriores y Movilidad Humana, embajadas y consulados del Ecuador.'],
+    'LOCS': ['Ley Orgánica de Carrera Sanitaria', 'Régimen de los profesionales de la salud de la Red Pública Integral de Salud.']
   };
   const nomReg = c => REG[c] && REG[c][0] !== c ? `${c} · ${REG[c][0]}` : c;
   const SEXO = [['Hombres', 'Hombre', C.hombre, '../imagenes/hombre.png'], ['Mujeres', 'Mujer', C.mujer, '../imagenes/mujer.png']];
