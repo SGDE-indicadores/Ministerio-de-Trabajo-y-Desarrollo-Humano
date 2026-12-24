@@ -1816,7 +1816,7 @@ const itemLists = {
     eyebrow:'KPIs · Incentivos Temporales', title:'Incentivos Temporales',
     desc:'Selecciona el componente que quieres consultar.',
     items:[
-      { name:'Jóvenes en Acción', href:'jovenes_accion.html', badge:'● Disponible', sub:'Transferencias temporales para jóvenes de 18 a 29 años · beneficiarios, presupuesto y presupuesto devengado por período, y cuarto período previsto para el cuarto trimestre de 2026' },
+      { name:'Jóvenes en Acción', href:'jovenes_accion.html', badge:'● Disponible', sub:'Transferencias temporales para jóvenes de 18 a 29 años · beneficiarios, postulaciones, presupuesto y ejecución por período, y ampliación prevista para el cuarto trimestre de 2026' },
       { name:'Compensación de combustible', href:'combustibles.html', badge:'● Disponible', sub:'Compensación por gasolina Extra y Extra con Etanol y por diésel para el transporte público · monto, beneficiarios y pagos por año, y plazos del mecanismo' },
       { name:'Migrantes retornados', href:'migrantes_retornados.html', badge:'● Disponible', sub:'Transferencia de USD 470 mensuales por tres meses para ecuatorianos retornados de forma forzosa desde los Estados Unidos · beneficiarios, monto, criterios y ruta del beneficiario' }
     ]
@@ -1963,8 +1963,7 @@ const CROSS_FILE_ROUTES = {
   'presupuesto-gobierno': { file: 'presupuesto.html', base: 'mdtdh' },
   'presupuesto-fiscal': { file: 'presupuesto.html', base: 'mdtdh' },
   'documentacion': { file: 'documentacion.html', base: 'mdtdh' },
-  'fuentes': { file: 'fuentes.html', base: 'mdtdh' },
-  'diccionario': { file: 'diccionario.html', base: 'mdtdh' }
+  'fuentes': { file: 'fuentes.html', base: 'mdtdh' }
 };
 
 function nav(route){
@@ -2087,7 +2086,9 @@ const SIDEBAR_NAV = [
   { id: 'fuentes-datos', label: 'Fuentes y diccionario', icon: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
     children: [
       { id: 'fuentes', label: 'Fuentes de información', href: 'MDTDH/fuentes.html' },
-      { id: 'diccionario', label: 'Diccionario de datos', href: 'MDTDH/diccionario.html' }
+      // Descarga directa del diccionario de datos del visualizador (Excel)
+      { id: 'diccionario', label: 'Diccionario de datos', href: 'documentacion/E-06_Diccionario_de_datos_del_visualizador.xlsx',
+        descarga: 'E-06_Diccionario_de_datos_del_visualizador.xlsx', formato: 'XLSX' }
     ] }
 ];
 
@@ -2119,6 +2120,10 @@ function renderMegaChild(child, activeId, basePath){
         ${subHtml}
       </div>
     `;
+  }
+  // Enlace de descarga (archivo, no página): atributo download y etiqueta del formato
+  if(child.descarga){
+    return `<a class="mega-descarga" href="${basePath}${child.href}" download="${child.descarga}" onclick="closeMegaMenus()" title="Descargar ${child.label} (${child.formato || 'archivo'})">${child.label}<span class="mega-formato">${child.formato || ''}</span></a>`;
   }
   return `<a class="${child.id === activeId ? 'active' : ''}" href="${basePath}${child.href}" onclick="closeMegaMenus()">${child.label}</a>`;
 }
