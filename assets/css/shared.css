@@ -110,6 +110,14 @@
   .mega-dropdown .mega-disabled small {
     font-size: 10px; font-weight: 700; color: var(--subtexto); background: var(--gris); padding: 2px 7px; border-radius: 20px; white-space: nowrap;
   }
+  /* Enlace de descarga dentro del desplegable (p. ej. Diccionario de datos) */
+  .mega-dropdown a.mega-descarga { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .mega-dropdown a.mega-descarga .mega-formato {
+    font-size: 10px; font-weight: 700; color: var(--azul); background: var(--azul-pale); border: 1px solid var(--gris-bd);
+    padding: 2px 7px; border-radius: 20px; white-space: nowrap;
+  }
+  .mega-dropdown a.mega-descarga .mega-formato::before { content: "↓ "; }
+  .mega-dropdown a.mega-descarga:hover .mega-formato { background: var(--blanco); }
   .mega-item.active { color: var(--amarillo); }
   .mega-dropdown-group { margin-bottom: 6px; }
   .mega-dropdown-group:last-child { margin-bottom: 0; }
